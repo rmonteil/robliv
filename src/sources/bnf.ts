@@ -1,3 +1,4 @@
+import { isbn13To10 } from '../core/isbn'
 import type { BookMetadata, SeriesHint } from '../core/types'
 import { clean, defaultFetchText, yearOf, type FetchText } from './http'
 
@@ -7,8 +8,8 @@ import { clean, defaultFetchText, yearOf, type FetchText } from './http'
  */
 export const BNF_SRU = 'https://catalogue.bnf.fr/api/SRU'
 
-export function bnfUrl(isbn13: string, base = BNF_SRU): string {
-  const q = encodeURIComponent(`bib.isbn all "${isbn13}"`)
+export function bnfUrl(isbn: string, base = BNF_SRU): string {
+  const q = encodeURIComponent(`bib.isbn all "${isbn}"`)
   return `${base}?version=1.2&operation=searchRetrieve&query=${q}&recordSchema=unimarcXchange&maximumRecords=1`
 }
 
@@ -81,8 +82,14 @@ export function parseBnf(xml: string): BookMetadata | null {
   }
   if (hints.length) meta.seriesHints = hints
 
-  // 700 : auteur principal, 701 : coauteurs (scénariste, dessinateur…).
-  const authors = [...(fields.get('700') ?? []), ...(fields.get('701') ?? [])]
+  // 700 : auteur principal, 701 : coauteurs, 702 : autres contributions. Dans 702, on
+  // garde auteur (070), dessinateur (440) et auteur adapté (100), pas traducteur ni coloriste.
+  const contributor = (f: Element) => ['070', '440', '100'].includes(sub(f, '4') ?? '')
+  const authors = [
+    ...(fields.get('700') ?? []),
+    ...(fields.get('701') ?? []),
+    ...(fields.get('702') ?? []).filter(contributor),
+  ]
     .map(person)
     .filter((p): p is string => !!p)
   if (authors.length) meta.authors = [...new Set(authors)]
@@ -107,7 +114,14 @@ export async function lookupBnf(
   isbn13: string,
   fetchText: FetchText = defaultFetchText,
 ): Promise<BookMetadata | null> {
-  const res = await fetchText(bnfUrl(isbn13))
-  if (res.status !== 200) throw new Error(`BnF HTTP ${res.status}`)
-  return parseBnf(res.text)
+  const query = async (isbn: string) => {
+    const res = await fetchText(bnfUrl(isbn))
+    if (res.status !== 200) throw new Error(`BnF HTTP ${res.status}`)
+    return parseBnf(res.text)
+  }
+  const found = await query(isbn13)
+  if (found) return found
+  // Notices anciennes indexées seulement par l'ISBN-10.
+  const isbn10 = isbn13To10(isbn13)
+  return isbn10 ? query(isbn10) : null
 }

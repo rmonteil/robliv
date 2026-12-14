@@ -45,3 +45,13 @@ export function normalizeIsbn(raw: string): string | null {
   if (isbn.length === 10) return isValidIsbn10(isbn) ? isbn10To13(isbn) : null
   return null
 }
+
+/** ISBN-13 en 978 → ISBN-10 (les vieilles notices BnF ne sont indexées qu'ainsi). */
+export function isbn13To10(isbn13: string): string | null {
+  if (!/^978\d{10}$/.test(isbn13)) return null
+  const core = isbn13.slice(3, 12)
+  let sum = 0
+  for (let i = 0; i < 9; i++) sum += Number(core[i]) * (10 - i)
+  const check = (11 - (sum % 11)) % 11
+  return core + (check === 10 ? 'X' : String(check))
+}

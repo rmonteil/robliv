@@ -1,9 +1,22 @@
 /** Accès réseau injectable, pour tester les sources sans réseau. */
 export type FetchText = (url: string) => Promise<{ status: number; text: string }>
 
+/** fetch avec délai maximal (10 s) et une nouvelle tentative en cas d'erreur réseau. */
 export const defaultFetchText: FetchText = async (url) => {
-  const res = await fetch(url, { headers: { Accept: '*/*' } })
-  return { status: res.status, text: await res.text() }
+  let lastError: unknown
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: { Accept: '*/*' },
+        signal: AbortSignal.timeout(10_000),
+      })
+      return { status: res.status, text: await res.text() }
+    } catch (e) {
+      lastError = e
+      if (!navigator.onLine) break
+    }
+  }
+  throw lastError
 }
 
 export function yearOf(raw: string | undefined): string | undefined {
