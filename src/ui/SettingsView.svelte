@@ -11,6 +11,23 @@
     { value: 'system', label: 'Appareil' },
   ]
   import { library } from '../lib/store.svelte'
+  import { connectDrive, disconnectDrive, sync, syncNow } from '../lib/sync.svelte'
+
+  let confirmDisconnect = $state(false)
+  const STATUS: Record<string, string> = {
+    idle: 'À jour',
+    syncing: 'Synchronisation…',
+    offline: 'Hors ligne : reprise automatique au retour du réseau',
+    'needs-auth': 'Session Google expirée',
+    error: 'Échec de la dernière synchronisation',
+  }
+  function ago(t: number): string {
+    if (!t) return 'jamais'
+    const min = Math.round((Date.now() - t) / 60000)
+    if (min < 1) return 'à l’instant'
+    if (min < 60) return `il y a ${min} min`
+    return new Date(t).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+  }
 
   let message = $state('')
 
@@ -71,10 +88,59 @@
     {/each}
   </div>
 
+  <h2>Synchronisation Google Drive</h2>
+  {#if !sync.available}
+    <p class="muted">La synchronisation n’est pas encore activée sur cette version de Robliv.</p>
+  {:else if !sync.connected}
+    <p class="muted">
+      Retrouvez la même bibliothèque sur tous vos appareils. Robliv range un seul fichier dans un
+      dossier caché de votre Drive et ne voit aucun de vos autres fichiers.
+    </p>
+    <button class="primary" onclick={connectDrive}>Se connecter avec Google</button>
+  {:else}
+    <p>
+      <strong>{STATUS[sync.status] ?? ''}</strong>
+      <span class="muted">
+        · dernière synchro {ago(sync.lastSync)}{sync.pending
+          ? ` · ${sync.pending} modification${sync.pending > 1 ? 's' : ''} en attente`
+          : ''}
+      </span>
+    </p>
+    {#if sync.error}<p class="error">{sync.error}</p>{/if}
+    <div class="actions">
+      <button
+        class:primary={sync.status === 'needs-auth'}
+        disabled={sync.status === 'syncing'}
+        onclick={() => syncNow(true)}
+      >
+        {sync.status === 'needs-auth' ? 'Se reconnecter' : 'Synchroniser maintenant'}
+      </button>
+      {#if confirmDisconnect}
+        <button
+          onclick={async () => {
+            confirmDisconnect = false
+            await disconnectDrive()
+          }}
+        >
+          Confirmer
+        </button>
+        <button onclick={() => (confirmDisconnect = false)}>Annuler</button>
+      {:else}
+        <button onclick={() => (confirmDisconnect = true)}>Se déconnecter</button>
+      {/if}
+    </div>
+    {#if confirmDisconnect}
+      <p class="muted">
+        Les livres restent sur cet appareil et dans Drive ; seule la synchronisation s’arrête.
+      </p>
+    {/if}
+  {/if}
+  {#if !sync.connected && sync.error}<p class="error">{sync.error}</p>{/if}
+
   <h2>Sauvegarde</h2>
   <p class="muted">
-    {library.books.length} livre{library.books.length > 1 ? 's' : ''} sur cet appareil. La synchronisation
-    Google Drive arrive bientôt ; en attendant, exportez votre bibliothèque de temps en temps.
+    {library.books.length} livre{library.books.length > 1 ? 's' : ''} sur cet appareil. Exportez une copie
+    de temps en temps si vous le souhaitez.
   </p>
   <div class="actions">
     <button onclick={doExport}>Exporter (JSON)</button>
@@ -98,7 +164,8 @@
 
   <h2>À propos</h2>
   <p class="muted">
-    Robliv · infos livres : BnF, Google Books, Open Library. Les données restent sur votre appareil.
+    Robliv · infos livres : BnF, Google Books, Open Library. Les données restent sur vos appareils
+    et, si vous l’activez, dans votre Google Drive.
   </p>
 </section>
 
@@ -128,8 +195,13 @@
     background: var(--accent);
     color: var(--bg);
   }
+  .error {
+    color: #c0392b;
+    font-size: 0.9rem;
+  }
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
   }
 </style>

@@ -46,6 +46,8 @@ jobs:
           # Permet à l'app de savoir quelle version elle est, pour détecter les mises à jour.
           VITE_ANDROID_BUILD: ${{ github.run_number }}
           VITE_GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
+          # ID client OAuth Web (public) : active la synchro Google Drive.
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       - run: npx cap sync android
 
       - name: Clé de signature

@@ -30,6 +30,8 @@ jobs:
           BASE_PATH: /
           # Clé publique (restreinte au domaine dans Google Cloud), optionnelle.
           VITE_GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
+          # ID client OAuth Web (public) : active la synchro Google Drive.
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
