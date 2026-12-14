@@ -9,13 +9,19 @@ export function fold(s: string): string {
     .toLowerCase()
 }
 
-export function createIndex(books: Book[]): MiniSearch<Book> {
+export function createIndex(
+  books: Book[],
+  seriesNames: Map<string, string> = new Map(),
+): MiniSearch<Book> {
   const index = new MiniSearch<Book>({
     fields: ['title', 'subtitle', 'authorsText', 'seriesText', 'isbn13', 'publisher'],
     storeFields: [],
     extractField: (doc, field) => {
       if (field === 'authorsText') return doc.authors.join(' ')
-      if (field === 'seriesText') return (doc.seriesHints ?? []).map((h) => h.name).join(' ')
+      if (field === 'seriesText') {
+        const own = doc.seriesId ? (seriesNames.get(doc.seriesId) ?? '') : ''
+        return [own, ...(doc.seriesHints ?? []).map((h) => h.name)].join(' ')
+      }
       const v = (doc as unknown as Record<string, unknown>)[field]
       return typeof v === 'string' ? v : ''
     },

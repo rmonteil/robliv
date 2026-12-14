@@ -28,7 +28,10 @@ export interface Book extends BookMetadata {
   authors: string[]
   seriesId?: string
   seriesNumber?: number
+  /** auto : détectée ; manual : choisie ou confirmée par l'utilisateur, jamais écrasée. */
   seriesSource?: 'auto' | 'manual'
+  /** Détection peu sûre, à confirmer d'un geste. */
+  seriesToConfirm?: boolean
   status: ReadStatus
   rating?: number
   location?: string

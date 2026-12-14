@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { Book } from '../core/types'
+  import { seriesOf } from '../lib/store.svelte'
 
-  let { book }: { book: Book } = $props()
-  const series = $derived(book.seriesHints?.[0])
+  let { book, hideSeries = false }: { book: Book; hideSeries?: boolean } = $props()
+  const series = $derived(seriesOf(book))
 </script>
 
 {#if book.metaState === 'pending' && !book.title}
@@ -10,7 +11,9 @@
 {:else}
   <span class="muted">
     {book.authors.join(', ') || 'Auteur inconnu'}
-    {#if series}· {series.name}{series.number !== undefined ? ` ${series.number}` : ''}{/if}
+    {#if series && !hideSeries}· {series.name}{book.seriesNumber !== undefined
+        ? ` ${book.seriesNumber}`
+        : ''}{/if}
   </span>
   {#if book.metaState === 'not-found'}<span class="flag">À compléter</span>{/if}
 {/if}

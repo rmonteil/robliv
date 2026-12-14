@@ -1,6 +1,7 @@
 <script lang="ts">
   import { normalizeIsbn } from '../core/isbn'
   import { addBook, quickAddIsbn } from '../db/books'
+  import { autoAssignSeries } from '../db/series'
   import { enrich } from '../lib/enrich'
   import { go } from '../lib/router.svelte'
   import { library } from '../lib/store.svelte'
@@ -57,6 +58,7 @@
         .map((a) => a.trim())
         .filter(Boolean),
     })
+    await autoAssignSeries(book.id)
     go(`/livre/${book.id}`)
   }
 </script>

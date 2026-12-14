@@ -37,6 +37,8 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /
+          # Permet à l'app de savoir quelle version elle est, pour détecter les mises à jour.
+          VITE_ANDROID_BUILD: ${{ github.run_number }}
           VITE_GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
       - run: npx cap sync android
 
@@ -76,8 +78,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          url="https://github.com/${{ github.repository }}/releases/download/android-latest/robliv.apk"
+          echo "{\"build\": ${{ github.run_number }}, \"url\": \"$url\"}" > version.json
           gh release delete android-latest --yes --cleanup-tag || true
-          gh release create android-latest robliv.apk \
+          gh release create android-latest robliv.apk version.json \
             --title "Robliv Android (build ${{ github.run_number }})" \
             --notes "APK généré automatiquement depuis main (${{ github.sha }})." \
             --target ${{ github.sha }} --latest

@@ -17,7 +17,9 @@
   $effect(() => localStorage.setItem('robliv.sort', sort))
   $effect(() => localStorage.setItem('robliv.view', view))
 
-  const index = $derived(createIndex(library.books))
+  const index = $derived(
+    createIndex(library.books, new Map(library.series.map((s) => [s.id, s.name]))),
+  )
 
   const compare: Record<Sort, (a: Book, b: Book) => number> = {
     recent: (a, b) => b.addedAt - a.addedAt,

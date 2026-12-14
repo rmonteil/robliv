@@ -1,23 +1,30 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { startUpdateChecks } from './lib/appUpdate.svelte'
   import { enrichPending } from './lib/enrich'
   import { route } from './lib/router.svelte'
   import AddView from './ui/AddView.svelte'
   import BookView from './ui/BookView.svelte'
   import Library from './ui/Library.svelte'
   import ScanView from './ui/ScanView.svelte'
+  import SeriesDetail from './ui/SeriesDetail.svelte'
+  import SeriesList from './ui/SeriesList.svelte'
   import SettingsView from './ui/SettingsView.svelte'
+  import UpdateBanner from './ui/UpdateBanner.svelte'
 
   const bookId = $derived(route.path.match(/^\/livre\/(.+)$/)?.[1])
   const routes: Record<string, string> = {
     '/scanner': 'scan',
     '/ajouter': 'add',
     '/reglages': 'settings',
+    '/series': 'series',
   }
-  const section = $derived(bookId ? 'book' : (routes[route.path] ?? 'library'))
+  const seriesId = $derived(route.path.match(/^\/serie\/(.+)$/)?.[1])
+  const section = $derived(bookId ? 'book' : seriesId ? 'serie' : (routes[route.path] ?? 'library'))
 
   onMount(() => {
     void enrichPending()
+    startUpdateChecks()
   })
 </script>
 
@@ -26,14 +33,22 @@
     <a class="brand" href="#/">Robliv</a>
     <div class="links">
       <a href="#/" class:on={section === 'library' || section === 'book'}>Bibliothèque</a>
+      <a href="#/series" class:on={section === 'series' || section === 'serie'}>Séries</a>
       <a href="#/ajouter" class:on={section === 'add' || section === 'scan'}>Ajouter</a>
-      <a href="#/reglages" class:on={section === 'settings'} aria-label="Réglages">Réglages</a>
+      <a href="#/reglages" class:on={section === 'settings'} aria-label="Réglages" title="Réglages">
+        ⚙
+      </a>
     </div>
   </nav>
 
+  <UpdateBanner />
   <main>
     {#if bookId}
       {#key bookId}<BookView id={bookId} />{/key}
+    {:else if seriesId}
+      {#key seriesId}<SeriesDetail id={seriesId} />{/key}
+    {:else if section === 'series'}
+      <SeriesList />
     {:else if section === 'scan'}
       <ScanView />
     {:else if section === 'add'}
@@ -76,6 +91,12 @@
     color: var(--muted);
     text-decoration: none;
     font-size: 0.9rem;
+  }
+  @media (max-width: 420px) {
+    .links a {
+      padding: 0.35rem 0.5rem;
+      font-size: 0.85rem;
+    }
   }
   .links a.on {
     color: var(--accent);
