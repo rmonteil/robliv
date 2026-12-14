@@ -24,7 +24,30 @@ export async function startScanner(
   onCode: (raw: string) => void,
   video: HTMLVideoElement,
 ): Promise<ScannerHandle> {
-  return Capacitor.isNativePlatform() ? startNative(onCode) : startWeb(onCode, video)
+  if (!Capacitor.isNativePlatform()) return startWeb(onCode, video)
+  try {
+    return await startNative(onCode)
+  } catch (e) {
+    if (e instanceof ScanError && e.kind === 'permission') throw e
+    // ML Kit indisponible sur cet appareil : on scanne dans la WebView, comme sur le web.
+    console.warn('[robliv] scan natif impossible, repli web', e)
+    document.documentElement.classList.remove('native-scanning')
+    try {
+      return await startWeb(onCode, video)
+    } catch (webError) {
+      throw new ScanError(
+        'unsupported',
+        `Caméra indisponible (natif : ${errorText(e)} ; web : ${errorText(webError)})`,
+      )
+    }
+  }
+}
+
+export function errorText(e: unknown): string {
+  if (e instanceof Error) return e.message || e.name
+  if (typeof e === 'object' && e && 'message' in e)
+    return String((e as { message: unknown }).message)
+  return String(e)
 }
 
 async function startNative(onCode: (raw: string) => void): Promise<ScannerHandle> {
@@ -37,7 +60,13 @@ async function startNative(onCode: (raw: string) => void): Promise<ScannerHandle
   const listener = await BarcodeScanner.addListener('barcodesScanned', (e) => {
     for (const b of e.barcodes) if (b.rawValue) onCode(b.rawValue)
   })
-  await BarcodeScanner.startScan({ formats: [BarcodeFormat.Ean13] })
+  try {
+    await BarcodeScanner.startScan({ formats: [BarcodeFormat.Ean13] })
+  } catch (e) {
+    await listener.remove()
+    document.documentElement.classList.remove('native-scanning')
+    throw e
+  }
   return {
     async stop() {
       await listener.remove()

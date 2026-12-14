@@ -5,7 +5,7 @@
   import { deleteBook, quickAddIsbn } from '../db/books'
   import { enrich } from '../lib/enrich'
   import { go } from '../lib/router.svelte'
-  import { ScanError, startScanner, type ScannerHandle } from '../lib/scanner'
+  import { errorText, ScanError, startScanner, type ScannerHandle } from '../lib/scanner'
   import { library } from '../lib/store.svelte'
 
   type Entry = { id: string; kind: 'added' | 'duplicate'; at: number }
@@ -50,7 +50,8 @@
     try {
       handle = await startScanner((raw) => void onCode(raw), video)
     } catch (e) {
-      error = e instanceof ScanError ? e.message : 'Impossible de démarrer la caméra.'
+      error =
+        e instanceof ScanError ? e.message : `Impossible de démarrer la caméra (${errorText(e)}).`
     } finally {
       starting = false
     }
