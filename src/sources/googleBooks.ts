@@ -12,7 +12,7 @@ const KEY = import.meta.env.VITE_GOOGLE_BOOKS_KEY as string | undefined
 const REFERER = { Referer: 'https://robliv.robinmonteil.fr/' }
 
 export function googleBooksUrl(isbn13: string, key = KEY): string {
-  return `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn13}${key ? `&key=${key}` : ''}`
+  return `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn13}&country=FR${key ? `&key=${key}` : ''}`
 }
 
 interface GVolume {

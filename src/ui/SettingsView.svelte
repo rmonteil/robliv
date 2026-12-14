@@ -15,7 +15,51 @@
     { value: 'dark', label: 'Sombre' },
     { value: 'system', label: 'Appareil' },
   ]
-  import { library } from '../lib/store.svelte'
+  import { library, ownerOf, setVisibleOwners } from '../lib/store.svelte'
+  import { addOwner, deleteOwner, renameOwner } from '../db/owners'
+  import { ME_ID, type Owner } from '../core/types'
+
+  // Propriétaires : création, renommage, suppression, choix de ceux affichés.
+  let ownerDialog = $state(false)
+  let editing = $state<Owner | null>(null)
+  let ownerNameInput = $state('')
+  let confirmDeleteOwner = $state(false)
+
+  function countOf(id: string): number {
+    return library.allBooks.filter((b) => ownerOf(b) === id).length
+  }
+  function openOwner(o: Owner | null) {
+    editing = o
+    ownerNameInput = o?.name ?? ''
+    ownerDialog = true
+  }
+  async function saveOwner() {
+    const name = ownerNameInput.trim()
+    if (!name) return
+    ownerDialog = false
+    if (editing) await renameOwner(editing.id, name)
+    else {
+      const o = await addOwner(name)
+      showSnackbar(`${o.name} ajouté : choisissez-le à l’ajout d’un livre ou sur sa fiche`)
+    }
+  }
+  async function removeOwner() {
+    if (!editing) return
+    const name = editing.name
+    confirmDeleteOwner = false
+    ownerDialog = false
+    const n = await deleteOwner(editing.id)
+    showSnackbar(n ? `${name} supprimé, ${n} livre(s) repris dans les vôtres` : `${name} supprimé`)
+  }
+  function toggleVisible(id: string, on: boolean) {
+    tick()
+    const next = on ? [...library.visibleOwners, id] : library.visibleOwners.filter((x) => x !== id)
+    if (!next.length) {
+      showSnackbar('Gardez au moins un propriétaire affiché')
+      return
+    }
+    setVisibleOwners(next)
+  }
   import { connectDrive, disconnectDrive, sync, syncNow } from '../lib/sync.svelte'
 
   let confirmDisconnect = $state(false)
@@ -99,6 +143,46 @@
     </div>
   </div>
 
+  <h2 class="section-title">Propriétaires</h2>
+  <p class="supporting-text intro">
+    Livres affichés dans la bibliothèque et les séries sur cet appareil.
+  </p>
+  <ul class="list owners">
+    {#each library.owners as o (o.id)}
+      {@const shown = library.visibleOwners.includes(o.id)}
+      <li>
+        <label class="list-item ripple">
+          <input
+            type="checkbox"
+            checked={shown}
+            onchange={(e) => toggleVisible(o.id, e.currentTarget.checked)}
+          />
+          <span class="text">
+            <span class="headline">{o.name}</span>
+            <span class="supporting">
+              {countOf(o.id)} livre{countOf(o.id) > 1 ? 's' : ''}{o.id === ME_ID
+                ? ' · propriétaire par défaut'
+                : ''}
+            </span>
+          </span>
+        </label>
+        <button
+          class="icon-button"
+          aria-label="Modifier {o.name}"
+          title="Modifier"
+          onclick={() => openOwner(o)}
+        >
+          <Icon name="edit" />
+        </button>
+      </li>
+    {/each}
+  </ul>
+  <div class="block">
+    <button class="tonal" onclick={() => openOwner(null)}>
+      <Icon name="person-add" size={18} />Ajouter un propriétaire
+    </button>
+  </div>
+
   <h2 class="section-title">Synchronisation Google Drive</h2>
   <div class="block">
     {#if !sync.available}
@@ -139,8 +223,8 @@
   <h2 class="section-title">Sauvegarde</h2>
   <div class="block">
     <p class="supporting-text">
-      {library.books.length} livre{library.books.length > 1 ? 's' : ''} sur cet appareil. Exportez une
-      copie de temps en temps si vous le souhaitez.
+      {library.allBooks.length} livre{library.allBooks.length > 1 ? 's' : ''} sur cet appareil. Exportez
+      une copie de temps en temps si vous le souhaitez.
     </p>
     <div class="actions">
       <button onclick={doExport}><Icon name="download" size={18} />Exporter (JSON)</button>
@@ -182,6 +266,41 @@
   </div>
 </section>
 
+<Dialog
+  bind:open={ownerDialog}
+  title={editing ? 'Modifier le propriétaire' : 'Nouveau propriétaire'}
+>
+  <form
+    id="owner-form"
+    onsubmit={(e) => {
+      e.preventDefault()
+      void saveOwner()
+    }}
+  >
+    <label class="field">
+      <span>Prénom ou nom</span>
+      <input bind:value={ownerNameInput} enterkeyhint="done" autocomplete="off" />
+    </label>
+  </form>
+  {#snippet actions()}
+    {#if editing && editing.id !== ME_ID}
+      <button class="text danger" onclick={() => (confirmDeleteOwner = true)}>Supprimer</button>
+    {/if}
+    <button class="text" onclick={() => (ownerDialog = false)}>Annuler</button>
+    <button class="text" type="submit" form="owner-form" disabled={!ownerNameInput.trim()}>
+      {editing ? 'Renommer' : 'Ajouter'}
+    </button>
+  {/snippet}
+</Dialog>
+
+<Dialog bind:open={confirmDeleteOwner} title="Supprimer {editing?.name} ?">
+  Ses {editing ? countOf(editing.id) : 0} livre(s) restent dans Robliv et deviennent les vôtres.
+  {#snippet actions()}
+    <button class="text" onclick={() => (confirmDeleteOwner = false)}>Annuler</button>
+    <button class="text" onclick={removeOwner}>Supprimer</button>
+  {/snippet}
+</Dialog>
+
 <Dialog bind:open={confirmDisconnect} title="Se déconnecter de Google Drive ?">
   Les livres restent sur cet appareil et dans Drive ; seule la synchronisation s’arrête.
   {#snippet actions()}
@@ -221,6 +340,22 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+  .intro {
+    margin: 0;
+    padding: 0 var(--gutter) 4px;
+  }
+  .owners li {
+    display: flex;
+    align-items: center;
+    padding-right: 4px;
+  }
+  .owners input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    margin: 0 4px;
+    accent-color: var(--md-primary);
+    flex: none;
   }
   h2 + .block {
     margin-bottom: 8px;

@@ -1,5 +1,5 @@
 import { ulid } from 'ulid'
-import type { Book, BookMetadata } from '../core/types'
+import { ME_ID, type Book, type BookMetadata } from '../core/types'
 import { db as defaultDb, type RoblivDB } from './db'
 
 export type NewBook = Partial<Omit<Book, 'id' | 'updatedAt' | 'deleted'>>
@@ -22,12 +22,16 @@ export async function getBook(id: string, db: RoblivDB = defaultDb): Promise<Boo
   return b && !b.deleted ? b : undefined
 }
 
+/** Livre déjà présent avec cet ISBN ; avec `ownerId`, seulement chez ce propriétaire. */
 export async function findByIsbn(
   isbn13: string,
   db: RoblivDB = defaultDb,
+  ownerId?: string,
 ): Promise<Book | undefined> {
   const found = await db.books.where('isbn13').equals(isbn13).toArray()
-  return found.find((b) => !b.deleted)
+  return found.find(
+    (b) => !b.deleted && (ownerId === undefined || (b.ownerId ?? ME_ID) === ownerId),
+  )
 }
 
 export async function addBook(input: NewBook, db: RoblivDB = defaultDb): Promise<Book> {
@@ -124,11 +128,16 @@ export async function quickAddIsbn(
   raw: string,
   normalize: (s: string) => string | null,
   db: RoblivDB = defaultDb,
+  ownerId: string = ME_ID,
 ): Promise<QuickAddResult> {
   const isbn13 = normalize(raw)
   if (!isbn13) return { status: 'invalid' }
-  const existing = await findByIsbn(isbn13, db)
+  // Un même livre peut appartenir à deux personnes (offert à un enfant, par ex.).
+  const existing = await findByIsbn(isbn13, db, ownerId)
   if (existing) return { status: 'duplicate', book: existing }
-  const book = await addBook({ isbn13, metaState: 'pending' }, db)
+  const book = await addBook(
+    { isbn13, metaState: 'pending', ...(ownerId !== ME_ID && { ownerId }) },
+    db,
+  )
   return { status: 'added', book }
 }

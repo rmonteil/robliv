@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { STATUS_LABELS, type Book, type ReadStatus } from '../core/types'
+  import { ME_ID, STATUS_LABELS, type Book, type ReadStatus } from '../core/types'
   import { deleteBook, updateBook } from '../db/books'
   import { autoAssignSeries, confirmSeries, setBookSeries } from '../db/series'
   import { enrich } from '../lib/enrich'
   import { back } from '../lib/router.svelte'
-  import { library, seriesOf } from '../lib/store.svelte'
+  import { library, ownerName, seriesOf } from '../lib/store.svelte'
   import { tick } from '../lib/haptics'
   import { showSnackbar } from '../lib/snackbar.svelte'
   import BookMeta from './BookMeta.svelte'
@@ -14,7 +14,7 @@
   import TopAppBar from './TopAppBar.svelte'
 
   let { id }: { id: string } = $props()
-  const book = $derived(library.books.find((b) => b.id === id))
+  const book = $derived(library.allBooks.find((b) => b.id === id))
   const series = $derived(book ? seriesOf(book) : undefined)
   let editSeries = $state(false)
   let seriesName = $state('')
@@ -52,7 +52,7 @@
     showSnackbar('Recherche des infos en ligne…')
     await enrich(book, { force: true })
     refreshing = false
-    const after = library.books.find((b) => b.id === id)
+    const after = library.allBooks.find((b) => b.id === id)
     showSnackbar(after?.metaState === 'not-found' ? 'Aucune info trouvée en ligne' : 'Fiche à jour')
   }
 
@@ -239,6 +239,25 @@
           onchange={(e) => save({ pages: Number(e.currentTarget.value) || undefined })}
         />
       </label>
+      {#if library.owners.length > 1}
+        <label class="field">
+          <span>Propriétaire</span>
+          <select
+            value={book.ownerId ?? ME_ID}
+            onchange={(e) => {
+              const v = e.currentTarget.value
+              save({ ownerId: v === ME_ID ? undefined : v })
+              if (!library.visibleOwners.includes(v)) {
+                showSnackbar(
+                  `Livre de ${ownerName(v)} : masqué dans la bibliothèque (voir Réglages)`,
+                )
+              }
+            }}
+          >
+            {#each library.owners as o (o.id)}<option value={o.id}>{o.name}</option>{/each}
+          </select>
+        </label>
+      {/if}
       <label class="field">
         <span>Emplacement</span>
         <input value={book.location ?? ''} onchange={text('location')} />

@@ -1,11 +1,12 @@
 <script lang="ts">
   import { normalizeIsbn } from '../core/isbn'
+  import { ME_ID } from '../core/types'
   import { addBook, quickAddIsbn } from '../db/books'
   import { autoAssignSeries } from '../db/series'
   import { enrich } from '../lib/enrich'
   import { go, replace } from '../lib/router.svelte'
   import { library } from '../lib/store.svelte'
-  import { success, warning } from '../lib/haptics'
+  import { success, tick, warning } from '../lib/haptics'
   import BookMeta from './BookMeta.svelte'
   import Cover from './Cover.svelte'
   import Icon from './Icon.svelte'
@@ -24,14 +25,14 @@
   // Les fiches de la session suivent la base en direct (titre qui arrive, etc.).
   const sessionBooks = $derived(
     session
-      .map((e) => ({ ...e, book: library.books.find((b) => b.id === e.id) }))
+      .map((e) => ({ ...e, book: library.allBooks.find((b) => b.id === e.id) }))
       .filter((e) => e.book),
   )
 
   async function submitIsbn(e?: Event) {
     e?.preventDefault()
     if (!isbn.trim()) return
-    const r = await quickAddIsbn(isbn, normalizeIsbn)
+    const r = await quickAddIsbn(isbn, normalizeIsbn, undefined, library.addOwner)
     if (r.status === 'invalid') {
       message = 'Code non reconnu comme ISBN.'
       input.select()
@@ -56,6 +57,7 @@
     e.preventDefault()
     if (!title.trim()) return
     const book = await addBook({
+      ...(library.addOwner !== ME_ID && { ownerId: library.addOwner }),
       title: title.trim(),
       authors: authors
         .split(',')
@@ -79,6 +81,27 @@
     </button>
   {/snippet}
 </TopAppBar>
+
+{#if library.owners.length > 1}
+  <div class="chips" role="radiogroup" aria-label="Livres ajoutés pour">
+    {#each library.owners as o (o.id)}
+      <button
+        class="chip"
+        role="radio"
+        aria-checked={library.addOwner === o.id}
+        class:on={library.addOwner === o.id}
+        onclick={() => {
+          tick()
+          library.addOwner = o.id
+        }}
+      >
+        {#if library.addOwner === o.id}<Icon name="check" size={18} />{/if}{o.id === ME_ID
+          ? o.name
+          : `Pour ${o.name}`}
+      </button>
+    {/each}
+  </div>
+{/if}
 
 <section class="page">
   <h2>Par ISBN</h2>
@@ -138,6 +161,16 @@
 </section>
 
 <style>
+  .chips {
+    display: flex;
+    gap: 8px;
+    padding: 8px var(--gutter) 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chip {
+    flex: none;
+  }
   h2 {
     font: var(--md-title-medium);
     margin: 16px 0 4px;

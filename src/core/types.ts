@@ -36,6 +36,8 @@ export interface Book extends BookMetadata {
   rating?: number
   location?: string
   notes?: string
+  /** Propriétaire (voir Owner) ; absent = « moi » (ME_ID). */
+  ownerId?: string
   /** Métadonnées : 'pending' tant que la recherche en ligne n'a pas abouti. */
   metaState: 'pending' | 'found' | 'not-found' | 'manual'
   metaSources?: string[]
@@ -55,9 +57,21 @@ export interface Series {
   deleted: boolean
 }
 
+/** Personne à qui appartient un livre (enfant, proche à qui on l'offre…). */
+export interface Owner {
+  id: string
+  name: string
+  updatedAt: number
+  deleted: boolean
+}
+
+/** Propriétaire par défaut : l'utilisateur lui-même. Son nom est modifiable. */
+export const ME_ID = 'me'
+export const ME_DEFAULT_NAME = 'Moi'
+
 export interface OutboxEntry {
   key: string // `${table}:${id}`
-  table: 'books' | 'series'
+  table: 'books' | 'series' | 'owners'
   recordId: string
   at: number
 }
