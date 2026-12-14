@@ -158,7 +158,10 @@ export async function applyMetadata(
 }
 
 export type QuickAddResult =
-  { status: 'added'; book: Book } | { status: 'duplicate'; book: Book } | { status: 'invalid' }
+  /** `elsewhere` : propriétaires (autres que celui de l'ajout) qui ont déjà ce livre. */
+  | { status: 'added'; book: Book; elsewhere: string[] }
+  | { status: 'duplicate'; book: Book }
+  | { status: 'invalid' }
 
 /**
  * Ajout instantané par ISBN : crée une fiche « en attente » sans attendre le réseau.
@@ -175,9 +178,12 @@ export async function quickAddIsbn(
   // Un même livre peut appartenir à deux personnes (offert à un enfant, par ex.).
   const existing = await findByIsbn(isbn13, db, ownerId)
   if (existing) return { status: 'duplicate', book: existing }
+  const elsewhere = (await db.books.where('isbn13').equals(isbn13).toArray())
+    .filter((b) => !b.deleted)
+    .map((b) => b.ownerId ?? ME_ID)
   const book = await addBook(
     { isbn13, metaState: 'pending', ...(ownerId !== ME_ID && { ownerId }) },
     db,
   )
-  return { status: 'added', book }
+  return { status: 'added', book, elsewhere: [...new Set(elsewhere)] }
 }

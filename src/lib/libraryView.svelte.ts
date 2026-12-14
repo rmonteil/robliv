@@ -1,0 +1,38 @@
+import type { ReadStatus } from '../core/types'
+
+export type Sort = 'recent' | 'oldest' | 'title' | 'author' | 'series' | 'status'
+/** Filtre série : toutes, dans une série, sans série, à confirmer, ou l'id d'une série. */
+export type SeriesFilter = 'all' | 'in' | 'none' | 'confirm' | string
+
+const SORTS: Sort[] = ['recent', 'oldest', 'title', 'author', 'series', 'status']
+const saved = localStorage.getItem('robliv.sort') as Sort | null
+
+/**
+ * État de la vue Bibliothèque, gardé le temps de la session (revenir d'une fiche ne
+ * réinitialise ni la recherche ni les filtres). Le tri et l'affichage sont mémorisés.
+ */
+export const libraryView = $state({
+  query: '',
+  status: 'all' as ReadStatus | 'all',
+  owner: 'all' as string,
+  series: 'all' as SeriesFilter,
+  sort: (saved && SORTS.includes(saved) ? saved : 'recent') as Sort,
+  view: (localStorage.getItem('robliv.view') === 'grid' ? 'grid' : 'list') as 'list' | 'grid',
+})
+
+export function setSort(sort: Sort) {
+  libraryView.sort = sort
+  localStorage.setItem('robliv.sort', sort)
+}
+export function setView(view: 'list' | 'grid') {
+  libraryView.view = view
+  localStorage.setItem('robliv.view', view)
+}
+export function hasFilters(): boolean {
+  return libraryView.status !== 'all' || libraryView.owner !== 'all' || libraryView.series !== 'all'
+}
+export function clearFilters() {
+  libraryView.status = 'all'
+  libraryView.owner = 'all'
+  libraryView.series = 'all'
+}

@@ -6,20 +6,37 @@
   /** Menu M3 déroulant, ancré sous son bouton icône. Se ferme par le retour Android. */
   type Item = { label: string; value: string }
   let {
-    icon,
+    icon = 'more',
     label,
     items,
     value,
     onselect,
+    chip,
+    active = false,
   }: {
-    icon: IconName
+    icon?: IconName
     label: string
     items: Item[]
     value?: string
     onselect: (value: string) => void
+    /** Déclencheur en puce de filtre (texte + flèche) au lieu d'un bouton icône. */
+    chip?: string
+    /** Puce à l'état sélectionné (un filtre est appliqué). */
+    active?: boolean
   } = $props()
 
   let open = $state(false)
+  let trigger = $state<HTMLButtonElement>()
+  /** Position du menu d'une puce : fixe, pour ne pas être rogné par une rangée qui défile. */
+  let pos = $state('')
+  function toggle() {
+    if (!open && chip) {
+      const r = trigger!.getBoundingClientRect()
+      const left = Math.min(r.left, innerWidth - 220)
+      pos = `position: fixed; left: ${Math.max(8, left)}px; top: ${r.bottom + 4}px; right: auto;`
+    }
+    open = !open
+  }
   $effect(() => {
     if (!open) return
     const off = onBack(() => (open = false))
@@ -35,18 +52,33 @@
 </script>
 
 <div class="menu-wrap">
-  <button
-    class="icon-button"
-    aria-label={label}
-    title={label}
-    aria-haspopup="menu"
-    aria-expanded={open}
-    onclick={() => (open = !open)}
-  >
-    <Icon name={icon} />
-  </button>
+  {#if chip}
+    <button
+      bind:this={trigger}
+      class="chip"
+      class:on={active}
+      aria-label={label}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      onclick={toggle}
+    >
+      {#if active}<Icon name="check" size={18} />{/if}{chip}<Icon name="dropdown" size={18} />
+    </button>
+  {:else}
+    <button
+      bind:this={trigger}
+      class="icon-button"
+      aria-label={label}
+      title={label}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      onclick={toggle}
+    >
+      <Icon name={icon} />
+    </button>
+  {/if}
   {#if open}
-    <div class="menu" role="menu">
+    <div class="menu" class:from-chip={!!chip} role="menu" style={pos}>
       {#each items as item (item.value)}
         <button
           role="menuitemradio"
@@ -81,6 +113,11 @@
     box-shadow: var(--md-elev-3);
     transform-origin: top right;
     animation: menu-in var(--md-dur-short) var(--md-ease-decel);
+  }
+  .menu.from-chip {
+    transform-origin: top left;
+    max-height: 60vh;
+    overflow-y: auto;
   }
   .item {
     width: 100%;

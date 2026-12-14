@@ -1,7 +1,16 @@
 <script lang="ts">
-  import { createIndex, fold, searchBooks } from '../core/search'
-  import { STATUS_LABELS, type Book, type ReadStatus } from '../core/types'
-  import { library } from '../lib/store.svelte'
+  import { matchesSeries, sortBooks } from '../core/librarySort'
+  import { createIndex, searchBooks } from '../core/search'
+  import { STATUS_LABELS, type ReadStatus } from '../core/types'
+  import {
+    clearFilters,
+    hasFilters,
+    libraryView,
+    setSort,
+    setView,
+    type Sort,
+  } from '../lib/libraryView.svelte'
+  import { library, ownerName, ownerOf } from '../lib/store.svelte'
   import { tick } from '../lib/haptics'
   import BookMeta from './BookMeta.svelte'
   import Cover from './Cover.svelte'
@@ -26,34 +35,54 @@
     selection.toggle(id)
   }
 
-  type Sort = 'recent' | 'title' | 'author'
-
-  let query = $state('')
-  let status = $state<ReadStatus | 'all'>('all')
-  let sort = $state<Sort>((localStorage.getItem('robliv.sort') as Sort) ?? 'recent')
-  let view = $state<'list' | 'grid'>(
-    (localStorage.getItem('robliv.view') as 'list' | 'grid') ?? 'list',
-  )
-
-  $effect(() => localStorage.setItem('robliv.sort', sort))
-  $effect(() => localStorage.setItem('robliv.view', view))
+  const v = libraryView
 
   const index = $derived(
     createIndex(library.books, new Map(library.series.map((s) => [s.id, s.name]))),
   )
+  const seriesById = $derived(new Map(library.series.map((s) => [s.id, s])))
 
-  const compare: Record<Sort, (a: Book, b: Book) => number> = {
-    recent: (a, b) => b.addedAt - a.addedAt,
-    title: (a, b) => fold(a.title).localeCompare(fold(b.title), 'fr', { numeric: true }),
-    author: (a, b) => fold(a.authors[0] ?? '~').localeCompare(fold(b.authors[0] ?? '~'), 'fr'),
-  }
+  // Le filtre propriétaire ne sert que si plusieurs propriétaires sont affichés.
+  const shownOwners = $derived(library.owners.filter((o) => library.visibleOwners.includes(o.id)))
+  $effect(() => {
+    if (v.owner !== 'all' && !shownOwners.some((o) => o.id === v.owner)) v.owner = 'all'
+  })
+  $effect(() => {
+    if (!['all', 'in', 'none', 'confirm'].includes(v.series) && !seriesById.has(v.series))
+      v.series = 'all'
+  })
 
   const shown = $derived.by(() => {
-    let list = searchBooks(index, library.books, query)
-    if (status !== 'all') list = list.filter((b) => b.status === status)
+    let list = searchBooks(index, library.books, v.query)
+    if (v.status !== 'all') list = list.filter((b) => b.status === v.status)
+    if (v.owner !== 'all') list = list.filter((b) => ownerOf(b) === v.owner)
+    if (v.series !== 'all') list = list.filter((b) => matchesSeries(b, v.series))
     // Avec une recherche, l'ordre de pertinence prime.
-    return query.trim() ? list : [...list].sort(compare[sort])
+    return v.query.trim() ? list : sortBooks(list, v.sort, seriesById)
   })
+
+  const SORT_LABELS: Record<Sort, string> = {
+    recent: 'Ajout récent',
+    oldest: 'Ajout ancien',
+    title: 'Titre',
+    author: 'Auteur',
+    series: 'Série',
+    status: 'Statut de lecture',
+  }
+  const seriesItems = $derived([
+    { value: 'all', label: 'Toutes' },
+    { value: 'in', label: 'Dans une série' },
+    { value: 'none', label: 'Sans série' },
+    { value: 'confirm', label: 'Série à confirmer' },
+    ...[...library.series]
+      .sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }))
+      .map((s) => ({ value: s.id, label: s.name })),
+  ])
+  const seriesChip = $derived(
+    v.series === 'all'
+      ? 'Série'
+      : (seriesItems.find((i) => i.value === v.series)?.label ?? 'Série'),
+  )
 </script>
 
 {#if selection.active}
@@ -61,25 +90,21 @@
 {:else}<TopAppBar>
     <label class="search">
       <Icon name="search" />
-      <input type="search" bind:value={query} placeholder="Rechercher un livre" />
+      <input type="search" bind:value={v.query} placeholder="Rechercher un livre" />
       <Menu
         icon="sort"
         label="Trier"
-        value={sort}
-        items={[
-          { value: 'recent', label: 'Ajout récent' },
-          { value: 'title', label: 'Titre' },
-          { value: 'author', label: 'Auteur' },
-        ]}
-        onselect={(v) => (sort = v as Sort)}
+        value={v.sort}
+        items={Object.entries(SORT_LABELS).map(([value, label]) => ({ value, label }))}
+        onselect={(s) => setSort(s as Sort)}
       />
       <button
         class="icon-button"
-        onclick={() => (view = view === 'list' ? 'grid' : 'list')}
-        aria-label={view === 'list' ? 'Afficher en grille' : 'Afficher en liste'}
-        title={view === 'list' ? 'Grille' : 'Liste'}
+        onclick={() => setView(v.view === 'list' ? 'grid' : 'list')}
+        aria-label={v.view === 'list' ? 'Afficher en grille' : 'Afficher en liste'}
+        title={v.view === 'list' ? 'Grille' : 'Liste'}
       >
-        <Icon name={view === 'list' ? 'grid' : 'list'} />
+        <Icon name={v.view === 'list' ? 'grid' : 'list'} />
       </button>
     </label>
   </TopAppBar>{/if}
@@ -87,22 +112,53 @@
 <UpdateBanner />
 
 <section>
-  {#if library.books.length > 0}<div class="chips" role="group" aria-label="Statut">
-      <button class="chip" class:on={status === 'all'} onclick={() => (status = 'all')}>
-        {#if status === 'all'}<Icon name="check" size={18} />{/if}Tous
-      </button>
+  {#if library.books.length > 0}<div class="chips" role="group" aria-label="Filtres">
+      {#if hasFilters()}
+        <button class="chip" onclick={clearFilters} aria-label="Effacer les filtres">
+          <Icon name="close" size={18} />Effacer
+        </button>
+      {/if}
       {#each Object.entries(STATUS_LABELS) as [key, label] (key)}
         <button
           class="chip"
-          class:on={status === key}
+          class:on={v.status === key}
           onclick={() => {
             tick()
-            status = status === key ? 'all' : (key as ReadStatus)
+            v.status = v.status === key ? 'all' : (key as ReadStatus)
           }}
         >
-          {#if status === key}<Icon name="check" size={18} />{/if}{label}
+          {#if v.status === key}<Icon name="check" size={18} />{/if}{label}
         </button>
       {/each}
+      {#if shownOwners.length > 1}
+        <Menu
+          chip={v.owner === 'all' ? 'Propriétaire' : ownerName(v.owner)}
+          active={v.owner !== 'all'}
+          label="Filtrer par propriétaire"
+          value={v.owner}
+          items={[
+            { value: 'all', label: 'Tous' },
+            ...shownOwners.map((o) => ({ value: o.id, label: o.name })),
+          ]}
+          onselect={(o) => {
+            tick()
+            v.owner = o
+          }}
+        />
+      {/if}
+      {#if library.series.length}
+        <Menu
+          chip={seriesChip}
+          active={v.series !== 'all'}
+          label="Filtrer par série"
+          value={v.series}
+          items={seriesItems}
+          onselect={(s) => {
+            tick()
+            v.series = s
+          }}
+        />
+      {/if}
     </div>{/if}
 
   {#if library.ready && library.books.length === 0}
@@ -121,7 +177,7 @@
         ? ` sur ${library.books.length}`
         : ''}
     </p>
-    {#if view === 'list'}
+    {#if v.view === 'list'}
       <ul class="list">
         {#each shown as book (book.id)}
           <li>

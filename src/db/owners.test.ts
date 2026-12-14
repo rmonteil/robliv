@@ -27,6 +27,7 @@ describe('propriétaires', () => {
     const hers = await quickAddIsbn('9782070368228', normalizeIsbn, db, lea.id)
     expect(hers.status).toBe('added')
     expect(hers.status === 'added' && hers.book.ownerId).toBe(lea.id)
+    expect(hers.status === 'added' && hers.elsewhere).toEqual([ME_ID])
     const again = await quickAddIsbn('9782070368228', normalizeIsbn, db, lea.id)
     expect(again.status).toBe('duplicate')
   })

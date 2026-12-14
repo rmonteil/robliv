@@ -15,7 +15,7 @@
   import { ME_ID } from '../core/types'
   import Menu from './Menu.svelte'
 
-  type Entry = { id: string; kind: 'added' | 'duplicate'; at: number }
+  type Entry = { id: string; kind: 'added' | 'duplicate'; at: number; elsewhere?: string[] }
 
   let video: HTMLVideoElement
   let handle = $state<ScannerHandle>()
@@ -23,6 +23,9 @@
   let starting = $state(true)
   let entries = $state<Entry[]>([])
   let flash = $state<'added' | 'duplicate' | null>(null)
+  let flashTimer: ReturnType<typeof setTimeout> | undefined
+  const owned = (ids: string[] | undefined) => (ids ?? []).map((id) => ownerName(id)).join(', ')
+  const dateFr = (t: number) => new Date(t).toLocaleDateString('fr-FR')
   let torch = $state(false)
   const filter = new ScanFilter(3000)
 
@@ -40,13 +43,20 @@
     const r = await quickAddIsbn(isbn, normalizeIsbn, undefined, library.addOwner)
     if (r.status === 'invalid') return
     entries = [
-      { id: r.book.id, kind: r.status, at: Date.now() },
+      {
+        id: r.book.id,
+        kind: r.status,
+        at: Date.now(),
+        elsewhere: r.status === 'added' ? r.elsewhere : undefined,
+      },
       ...entries.filter((e) => e.id !== r.book.id),
     ]
     if (r.status === 'added') success()
     else warning()
+    // Un doublon reste signalé plus longtemps, avec un libellé dans le cadre.
     flash = r.status
-    setTimeout(() => (flash = null), 350)
+    clearTimeout(flashTimer)
+    flashTimer = setTimeout(() => (flash = null), r.status === 'duplicate' ? 1600 : 350)
     if (r.status === 'added') void enrich(r.book)
   }
 
@@ -141,7 +151,9 @@
     </div>
   </div>
 
-  <div class="frame {flash ?? ''}" class:hidden={!!error}></div>
+  <div class="frame {flash ?? ''}" class:hidden={!!error}>
+    {#if flash === 'duplicate'}<span class="frame-label">Déjà possédé</span>{/if}
+  </div>
 
   {#if error}
     <div class="message">
@@ -155,12 +167,19 @@
   <div class="panel">
     <div class="handle" aria-hidden="true"></div>
     {#if last}
-      <div class="last">
+      <div class="last" class:is-dup={last.kind === 'duplicate'}>
         <div class="text">
+          {#if last.kind === 'duplicate'}<span class="badge">Déjà possédé</span>{/if}
           <strong>{last.book!.title || last.book!.isbn13}</strong>
           <span>
             {#if last.kind === 'duplicate'}
-              Déjà dans la bibliothèque
+              Ajouté le {dateFr(last.book!.addedAt)}{last.book!.ownerId &&
+              last.book!.ownerId !== ME_ID
+                ? `, à ${ownerName(last.book!.ownerId)}`
+                : ''}
+            {:else if last.elsewhere?.length}
+              Ajouté{library.addOwner !== ME_ID ? ` pour ${ownerName(library.addOwner)}` : ''} · déjà
+              chez {owned(last.elsewhere)}
             {:else if last.book!.metaState === 'pending'}
               Recherche des infos…
             {:else if last.book!.metaState === 'not-found'}
@@ -350,5 +369,24 @@
   }
   .photo {
     margin: 4px 0 8px;
+  }
+  .frame {
+    display: grid;
+    place-items: center;
+  }
+  .frame-label,
+  .badge {
+    background: #f2c46d;
+    color: #1c1b16;
+    border-radius: var(--md-shape-full);
+    font: var(--md-label-large);
+  }
+  .frame-label {
+    padding: 8px 16px;
+  }
+  .badge {
+    justify-self: start;
+    padding: 2px 10px;
+    margin-bottom: 4px;
   }
 </style>

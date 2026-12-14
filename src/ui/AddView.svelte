@@ -5,14 +5,14 @@
   import { autoAssignSeries } from '../db/series'
   import { enrich } from '../lib/enrich'
   import { go, replace } from '../lib/router.svelte'
-  import { library } from '../lib/store.svelte'
+  import { library, ownerName } from '../lib/store.svelte'
   import { success, tick, warning } from '../lib/haptics'
   import BookMeta from './BookMeta.svelte'
   import Cover from './Cover.svelte'
   import Icon from './Icon.svelte'
   import TopAppBar from './TopAppBar.svelte'
 
-  type Entry = { id: string; kind: 'added' | 'duplicate' }
+  type Entry = { id: string; kind: 'added' | 'duplicate'; elsewhere?: string[] }
 
   let isbn = $state('')
   let message = $state('')
@@ -40,7 +40,14 @@
     }
     message = ''
     isbn = ''
-    session = [{ id: r.book.id, kind: r.status }, ...session.filter((s) => s.id !== r.book.id)]
+    session = [
+      {
+        id: r.book.id,
+        kind: r.status,
+        elsewhere: r.status === 'added' ? r.elsewhere : undefined,
+      },
+      ...session.filter((s) => s.id !== r.book.id),
+    ]
     if (r.status === 'added') success()
     else warning()
     if (r.status === 'added') void enrich(r.book)
@@ -130,7 +137,7 @@
 
 {#if sessionBooks.length}
   <ul class="list session">
-    {#each sessionBooks as { book, kind } (book!.id)}
+    {#each sessionBooks as { book, kind, elsewhere } (book!.id)}
       <li>
         <a class="list-item ripple" href="#/livre/{book!.id}">
           <Cover book={book!} size="sm" />
@@ -138,7 +145,10 @@
             <span class="headline">{book!.title || book!.isbn13}</span>
             <span class="supporting"><BookMeta book={book!} /></span>
           </div>
-          {#if kind === 'duplicate'}<span class="trailing dup">Déjà possédé</span>{/if}
+          {#if kind === 'duplicate'}<span class="trailing dup">Déjà possédé</span>
+          {:else if elsewhere?.length}<span class="trailing">
+              Aussi chez {elsewhere.map((o) => ownerName(o)).join(', ')}
+            </span>{/if}
         </a>
       </li>
     {/each}
