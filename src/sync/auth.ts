@@ -3,7 +3,9 @@ import { GoogleSignIn } from '@capawesome/capacitor-google-sign-in'
 
 /** Accès au seul dossier caché de Robliv dans Drive : l'app ne voit aucun autre fichier. */
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
-const CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ?? ''
+/** ID client OAuth Web de Robliv (public). VITE_GOOGLE_CLIENT_ID permet d'en changer. */
+const DEFAULT_CLIENT_ID = '902845244312-fk3q2k1m928vt2k44b7vf55asu2jbocf.apps.googleusercontent.com'
+const CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || DEFAULT_CLIENT_ID
 const TOKEN_KEY = 'robliv.sync.token'
 /** Marge avant expiration du jeton (1 h chez Google). */
 const MARGIN = 5 * 60 * 1000
