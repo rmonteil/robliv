@@ -10,7 +10,9 @@
   import { replace } from '../lib/router.svelte'
   import Icon from './Icon.svelte'
   import { errorText, ScanError, startScanner, type ScannerHandle } from '../lib/scanner'
-  import { library } from '../lib/store.svelte'
+  import { library, ownerName } from '../lib/store.svelte'
+  import { ME_ID } from '../core/types'
+  import Menu from './Menu.svelte'
 
   type Entry = { id: string; kind: 'added' | 'duplicate'; at: number }
 
@@ -25,7 +27,7 @@
 
   const items = $derived(
     entries
-      .map((e) => ({ ...e, book: library.books.find((b) => b.id === e.id) }))
+      .map((e) => ({ ...e, book: library.allBooks.find((b) => b.id === e.id) }))
       .filter((e) => e.book),
   )
   const last = $derived(items[0])
@@ -34,7 +36,7 @@
   async function onCode(raw: string) {
     const isbn = filter.accept(raw)
     if (!isbn) return
-    const r = await quickAddIsbn(isbn, normalizeIsbn)
+    const r = await quickAddIsbn(isbn, normalizeIsbn, undefined, library.addOwner)
     if (r.status === 'invalid') return
     entries = [
       { id: r.book.id, kind: r.status, at: Date.now() },
@@ -79,9 +81,22 @@
       <Icon name="close" />
     </button>
     <span class="counter">
-      {addedCount} ajouté{addedCount > 1 ? 's' : ''}
+      {addedCount} ajouté{addedCount > 1 ? 's' : ''}{library.addOwner !== ME_ID
+        ? ` pour ${ownerName(library.addOwner)}`
+        : ''}
     </span>
     <div class="top-actions">
+      {#if library.owners.length > 1}
+        <div class="owner-menu">
+          <Menu
+            icon="person"
+            label="Propriétaire des livres scannés"
+            value={library.addOwner}
+            items={library.owners.map((o) => ({ value: o.id, label: o.name }))}
+            onselect={(v) => (library.addOwner = v)}
+          />
+        </div>
+      {/if}
       {#if handle?.toggleTorch}
         <button
           class="round"
@@ -192,6 +207,11 @@
   .top-actions {
     display: flex;
     gap: 8px;
+  }
+  /* Le bouton du menu prend l'apparence des autres boutons ronds sur la caméra. */
+  .owner-menu :global(.icon-button) {
+    background: rgb(0 0 0 / 0.45);
+    color: #fff;
   }
   .round {
     width: 48px;

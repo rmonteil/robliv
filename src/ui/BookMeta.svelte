@@ -1,9 +1,15 @@
 <script lang="ts">
-  import type { Book } from '../core/types'
-  import { seriesOf } from '../lib/store.svelte'
+  import { ME_ID, type Book } from '../core/types'
+  import { library, ownerName, seriesOf } from '../lib/store.svelte'
 
   let { book, hideSeries = false }: { book: Book; hideSeries?: boolean } = $props()
   const series = $derived(seriesOf(book))
+  /** Nom du propriétaire, seulement s'il ne s'agit pas de « moi ». */
+  const owner = $derived(
+    book.ownerId && book.ownerId !== ME_ID && library.owners.length > 1
+      ? ownerName(book.ownerId)
+      : '',
+  )
 </script>
 
 {#if book.metaState === 'pending' && !book.title}
@@ -14,6 +20,7 @@
     {#if series && !hideSeries}· {series.name}{book.seriesNumber !== undefined
         ? ` ${book.seriesNumber}`
         : ''}{/if}
+    {#if owner}· à {owner}{/if}
   </span>
   {#if book.metaState === 'not-found'}<span class="flag">À compléter</span>{/if}
 {/if}

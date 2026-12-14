@@ -1,5 +1,5 @@
 import { mergeRecords } from '../core/mergeRecords'
-import type { Book, Series } from '../core/types'
+import type { Book, Owner, Series } from '../core/types'
 import type { RoblivDB } from '../db/db'
 import type { DriveApi } from './drive'
 
@@ -13,6 +13,8 @@ export interface SyncPayload {
   writtenAt: number
   books: Book[]
   series: Series[]
+  /** Absent des fichiers écrits avant l'ajout des propriétaires. */
+  owners?: Owner[]
 }
 
 export interface SyncResult {
@@ -70,16 +72,25 @@ export async function syncOnce(db: RoblivDB, drive: DriveApi): Promise<SyncResul
       const payload = await decodePayload(await drive.download(remote.id))
       const books = mergeRecords(await db.books.toArray(), payload.books)
       const series = mergeRecords(await db.series.toArray(), payload.series ?? [])
-      await db.transaction('rw', db.books, db.series, async () => {
+      const owners = mergeRecords(await db.owners.toArray(), payload.owners ?? [])
+      await db.transaction('rw', db.books, db.series, db.owners, async () => {
+        await db.owners.bulkPut(owners.toApply)
         await db.books.bulkPut(books.toApply)
         await db.series.bulkPut(series.toApply)
       })
-      pulled = books.toApply.length + series.toApply.length
+      pulled = books.toApply.length + series.toApply.length + owners.toApply.length
       // Des enregistrements locaux absents ou plus récents que le distant : à renvoyer.
       const remoteIds = new Map(
-        [...payload.books, ...(payload.series ?? [])].map((r) => [r.id, r.updatedAt]),
+        [...payload.books, ...(payload.series ?? []), ...(payload.owners ?? [])].map((r) => [
+          r.id,
+          r.updatedAt,
+        ]),
       )
-      const local = [...(await db.books.toArray()), ...(await db.series.toArray())]
+      const local = [
+        ...(await db.books.toArray()),
+        ...(await db.series.toArray()),
+        ...(await db.owners.toArray()),
+      ]
       remoteBehind = local.some((r) => (remoteIds.get(r.id) ?? -1) < r.updatedAt)
     }
 
@@ -98,18 +109,20 @@ export async function syncOnce(db: RoblivDB, drive: DriveApi): Promise<SyncResul
     const now = Date.now()
     const books = prune(await db.books.toArray(), now)
     const series = prune(await db.series.toArray(), now)
+    const owners = prune(await db.owners.toArray(), now)
     const data = await encodePayload({
       format: 'robliv-sync',
       version: 1,
       writtenAt: now,
       books,
       series,
+      owners,
     })
     const written = remote
       ? await drive.update(remote.id, data)
       : await drive.create(SYNC_FILE, data)
 
-    await db.transaction('rw', db.books, db.series, db.outbox, db.kv, async () => {
+    await db.transaction('rw', db.books, db.series, db.owners, db.outbox, db.kv, async () => {
       await db.outbox.bulkDelete(pending.map((p) => p.key))
       await db.kv.put({ key: KV_VERSION, value: written.version })
       // Purge locale des suppressions anciennes, déjà propagées.
@@ -120,6 +133,10 @@ export async function syncOnce(db: RoblivDB, drive: DriveApi): Promise<SyncResul
       )
       await db.series.bulkDelete(
         (await db.series.toArray()).filter((s) => !keepS.has(s.id)).map((s) => s.id),
+      )
+      const keepO = new Set(owners.map((o) => o.id))
+      await db.owners.bulkDelete(
+        (await db.owners.toArray()).filter((o) => !keepO.has(o.id)).map((o) => o.id),
       )
     })
     return { pulled, pushed: true, remoteVersion: written.version }

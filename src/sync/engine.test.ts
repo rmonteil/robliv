@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { addBook, deleteBook, listBooks, updateBook } from '../db/books'
 import { RoblivDB } from '../db/db'
 import { setBookSeries } from '../db/series'
+import { addOwner, listOwners } from '../db/owners'
 import type { DriveApi, RemoteFile } from './drive'
 import { decodePayload, syncOnce } from './engine'
 
@@ -157,5 +158,17 @@ describe('synchronisation Drive', () => {
     expect(await a.outbox.count()).toBe(1)
     await syncOnce(a, api)
     expect(await a.outbox.count()).toBe(0)
+  })
+
+  it('synchronise les propriétaires et le propriétaire des livres', async () => {
+    const { api } = fakeDrive()
+    const a = device()
+    const b = device()
+    const lea = await addOwner('Léa', a)
+    await addBook({ title: 'Tchoupi', ownerId: lea.id }, a)
+    await syncOnce(a, api)
+    await syncOnce(b, api)
+    expect((await listOwners(b)).map((o) => o.name)).toEqual(['Moi', 'Léa'])
+    expect((await listBooks(b))[0].ownerId).toBe(lea.id)
   })
 })

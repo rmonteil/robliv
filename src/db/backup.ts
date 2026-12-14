@@ -1,5 +1,5 @@
 import { mergeRecords } from '../core/mergeRecords'
-import type { Book, Series } from '../core/types'
+import type { Book, Owner, Series } from '../core/types'
 import { db as defaultDb, type RoblivDB } from './db'
 
 export interface BackupFile {
@@ -8,6 +8,7 @@ export interface BackupFile {
   exportedAt: string
   books: Book[]
   series: Series[]
+  owners?: Owner[]
 }
 
 /** Export complet, suppressions comprises, pour pouvoir restaurer fidèlement. */
@@ -18,6 +19,7 @@ export async function exportLibrary(db: RoblivDB = defaultDb): Promise<BackupFil
     exportedAt: new Date().toISOString(),
     books: await db.books.toArray(),
     series: await db.series.toArray(),
+    owners: await db.owners.toArray(),
   }
 }
 
@@ -37,9 +39,11 @@ export async function importLibrary(json: string, db: RoblivDB = defaultDb): Pro
   if (data?.format !== 'robliv' || !Array.isArray(data.books)) {
     throw new Error('Ce fichier n’est pas une sauvegarde Robliv.')
   }
-  return db.transaction('rw', db.books, db.series, db.outbox, async () => {
+  return db.transaction('rw', db.books, db.series, db.owners, db.outbox, async () => {
     const books = mergeRecords(await db.books.toArray(), data.books)
     const series = mergeRecords(await db.series.toArray(), data.series ?? [])
+    const owners = mergeRecords(await db.owners.toArray(), data.owners ?? [])
+    await db.owners.bulkPut(owners.toApply)
     await db.books.bulkPut(books.toApply)
     await db.series.bulkPut(series.toApply)
     const at = Date.now()
@@ -54,6 +58,12 @@ export async function importLibrary(json: string, db: RoblivDB = defaultDb): Pro
         key: `series:${s.id}`,
         table: 'series' as const,
         recordId: s.id,
+        at,
+      })),
+      ...owners.toApply.map((o) => ({
+        key: `owners:${o.id}`,
+        table: 'owners' as const,
+        recordId: o.id,
         at,
       })),
     ])
