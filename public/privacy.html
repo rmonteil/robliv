@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Politique de confidentialité · Robliv</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f9f9ff;
+        --fg: #191c20;
+        --muted: #44474e;
+        --accent: #3e5f90;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111318;
+          --fg: #e2e2e9;
+          --muted: #c4c6d0;
+          --accent: #a7c8ff;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 4rem;
+      }
+      h1 {
+        font-size: 1.75rem;
+        line-height: 1.25;
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin: 2rem 0 0.5rem;
+      }
+      a {
+        color: var(--accent);
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      hr {
+        border: none;
+        border-top: 1px solid color-mix(in srgb, var(--fg) 15%, transparent);
+        margin: 3rem 0 2rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">← Robliv</a></p>
+      <h1>Politique de confidentialité</h1>
+      <p class="muted">Dernière mise à jour : 14 décembre 2026</p>
+
+      <p>
+        Robliv est un gestionnaire de bibliothèque personnelle (application web
+        robliv.robinmonteil.fr et application Android). Il n’a pas de serveur : vos données restent
+        sur vos appareils et, si vous l’activez, dans votre propre Google Drive.
+      </p>
+
+      <h2>Données que Robliv conserve</h2>
+      <p>
+        Les livres que vous ajoutez (ISBN, titre, auteurs, série, statut de lecture, note, notes
+        personnelles…) sont enregistrés dans le stockage local de votre navigateur ou de
+        l’application. Aucun compte Robliv n’existe et aucune donnée n’est envoyée à l’éditeur de
+        Robliv.
+      </p>
+
+      <h2>Synchronisation Google Drive (facultative)</h2>
+      <p>
+        Si vous connectez votre compte Google, Robliv demande uniquement l’autorisation
+        <code>drive.appdata</code>. Elle lui permet de lire et d’écrire un seul fichier
+        (<code>library.json.gz</code>, votre bibliothèque) dans un dossier caché réservé à Robliv
+        dans votre Google Drive. Robliv ne peut ni voir, ni lire, ni modifier vos autres fichiers
+        Drive.
+      </p>
+      <p>
+        Le jeton d’accès Google reste sur votre appareil et sert uniquement à cette synchronisation.
+        Robliv n’accède pas à votre adresse e-mail, vos contacts ni aucune autre donnée de votre
+        compte Google. Vous pouvez vous déconnecter dans les Réglages de Robliv, et retirer l’accès
+        à tout moment sur
+        <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.
+      </p>
+      <p>
+        L’utilisation des données reçues des API Google respecte la
+        <a href="https://developers.google.com/terms/api-services-user-data-policy"
+          >politique relative aux données utilisateur des services d’API Google</a
+        >, y compris les exigences d’utilisation limitée (Limited Use). Ces données ne sont ni
+        vendues, ni partagées, ni utilisées à des fins publicitaires.
+      </p>
+
+      <h2>Services tiers consultés</h2>
+      <p>
+        Pour compléter la fiche d’un livre, Robliv envoie son ISBN (et rien d’autre) à la
+        Bibliothèque nationale de France, à Google Books et à Open Library. Les couvertures sont
+        chargées depuis ces services. Chacun applique sa propre politique de confidentialité.
+      </p>
+
+      <h2>Caméra</h2>
+      <p>
+        La caméra sert uniquement à lire les codes-barres des livres. Les images sont analysées sur
+        l’appareil et ne sont ni enregistrées ni envoyées.
+      </p>
+
+      <h2>Suppression</h2>
+      <p>
+        Supprimer l’application ou les données du site efface la bibliothèque locale. Le fichier de
+        synchronisation peut être supprimé depuis Google Drive (Paramètres → Gérer les applications
+        → Robliv → Supprimer les données cachées de l’application).
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        Pour toute question, ouvrez un ticket sur
+        <a href="https://github.com/rmonteil/robliv/issues">github.com/rmonteil/robliv/issues</a>.
+      </p>
+
+      <hr />
+      <h2 lang="en">Summary (English)</h2>
+      <p lang="en">
+        Robliv has no server. Your library is stored on your device. If you enable sync, Robliv uses
+        only the <code>drive.appdata</code> scope to store one file in its hidden app folder in your
+        own Google Drive; it cannot access your other files. Google user data is used only for this
+        sync, is never sold, shared or used for advertising, and complies with the Google API
+        Services User Data Policy, including the Limited Use requirements. Only book ISBNs are sent
+        to BnF, Google Books and Open Library to fetch book details. Camera images are processed on
+        device only.
+      </p>
+      <hr />
+      <p class="muted">
+        <a href="/privacy.html">Politique de confidentialité</a> ·
+        <a href="/terms.html">Conditions d’utilisation</a> ·
+        <a href="https://github.com/rmonteil/robliv">Code source</a>
+      </p>
+    </main>
+  </body>
+</html>
