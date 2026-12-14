@@ -1,63 +1,84 @@
 <script lang="ts">
-  import { normalizeIsbn } from './core/isbn'
+  import { onMount } from 'svelte'
+  import { enrichPending } from './lib/enrich'
+  import { route } from './lib/router.svelte'
+  import AddView from './ui/AddView.svelte'
+  import BookView from './ui/BookView.svelte'
+  import Library from './ui/Library.svelte'
+  import SettingsView from './ui/SettingsView.svelte'
 
-  let input = $state('')
-  const isbn = $derived(normalizeIsbn(input))
+  const bookId = $derived(route.path.match(/^\/livre\/(.+)$/)?.[1])
+  const section = $derived(
+    bookId
+      ? 'book'
+      : route.path === '/ajouter'
+        ? 'add'
+        : route.path === '/reglages'
+          ? 'settings'
+          : 'library',
+  )
+
+  onMount(() => {
+    void enrichPending()
+  })
 </script>
 
-<main>
-  <h1>Robliv</h1>
-  <p class="tagline">Vos livres, simplement.</p>
+<div class="shell">
+  <nav>
+    <a class="brand" href="#/">Robliv</a>
+    <div class="links">
+      <a href="#/" class:on={section === 'library' || section === 'book'}>Bibliothèque</a>
+      <a href="#/ajouter" class:on={section === 'add'}>Ajouter</a>
+      <a href="#/reglages" class:on={section === 'settings'} aria-label="Réglages">Réglages</a>
+    </div>
+  </nav>
 
-  <label>
-    <span>ISBN</span>
-    <input bind:value={input} inputmode="numeric" placeholder="978…" autocomplete="off" />
-  </label>
-  {#if input.trim()}
-    <p class:ok={isbn} class="result">
-      {isbn ? `ISBN-13 valide : ${isbn}` : 'ISBN invalide'}
-    </p>
-  {/if}
-</main>
+  <main>
+    {#if bookId}
+      {#key bookId}<BookView id={bookId} />{/key}
+    {:else if section === 'add'}
+      <AddView />
+    {:else if section === 'settings'}
+      <SettingsView />
+    {:else}
+      <Library />
+    {/if}
+  </main>
+</div>
 
 <style>
-  main {
-    max-width: 36rem;
+  .shell {
+    max-width: 52rem;
     margin: 0 auto;
-    padding: 3rem 1.5rem;
+    padding: 0 1rem calc(2rem + env(safe-area-inset-bottom));
   }
-  h1 {
-    margin: 0;
-    font-size: 2rem;
+  nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: calc(0.8rem + env(safe-area-inset-top)) 0 0.4rem;
+    gap: 1rem;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 1.2rem;
     letter-spacing: -0.02em;
-  }
-  .tagline {
-    margin: 0.25rem 0 2rem;
-    color: var(--muted);
-  }
-  label {
-    display: grid;
-    gap: 0.4rem;
-    font-size: 0.85rem;
-    color: var(--muted);
-  }
-  input {
-    font: inherit;
-    font-size: 1.1rem;
-    padding: 0.7rem 0.9rem;
-    border: 1px solid color-mix(in srgb, var(--fg) 15%, transparent);
-    border-radius: var(--radius);
-    background: transparent;
     color: var(--fg);
+    text-decoration: none;
   }
-  input:focus {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
+  .links {
+    display: flex;
+    gap: 0.2rem;
   }
-  .result {
-    color: var(--accent);
-  }
-  .result.ok {
+  .links a {
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
     color: var(--muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .links a.on {
+    color: var(--accent);
+    background: var(--accent-soft);
   }
 </style>

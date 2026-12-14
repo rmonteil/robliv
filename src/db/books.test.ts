@@ -1,0 +1,73 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { RoblivDB } from './db'
+import { addBook, applyMetadata, deleteBook, findByIsbn, listBooks, updateBook } from './books'
+
+let db: RoblivDB
+
+beforeEach(async () => {
+  db = new RoblivDB(`test-${Math.random()}`)
+  await db.open()
+})
+
+describe('books', () => {
+  it('ajoute un livre et le note dans l’outbox', async () => {
+    const b = await addBook({ title: 'Dune', authors: ['Frank Herbert'] }, db)
+    expect(b.id).toMatch(/^[0-9A-Z]{26}$/)
+    expect(await listBooks(db)).toHaveLength(1)
+    expect(await db.outbox.get(`books:${b.id}`)).toBeTruthy()
+  })
+
+  it('met à jour updatedAt et garde addedAt', async () => {
+    const b = await addBook({ title: 'A' }, db)
+    await new Promise((r) => setTimeout(r, 5))
+    const u = await updateBook(b.id, { title: 'B' }, db)
+    expect(u?.title).toBe('B')
+    expect(u!.updatedAt).toBeGreaterThan(b.updatedAt)
+    expect(u?.addedAt).toBe(b.addedAt)
+  })
+
+  it('supprime en douceur', async () => {
+    const b = await addBook({ title: 'A', isbn13: '9782070368228' }, db)
+    await deleteBook(b.id, db)
+    expect(await listBooks(db)).toHaveLength(0)
+    expect(await findByIsbn('9782070368228', db)).toBeUndefined()
+    expect((await db.books.get(b.id))?.deleted).toBe(true)
+  })
+
+  it('applyMetadata ne remplit que les champs vides', async () => {
+    const b = await addBook(
+      { isbn13: '9782070368228', title: 'Mon titre', metaState: 'pending' },
+      db,
+    )
+    const u = await applyMetadata(
+      b.id,
+      { title: 'Titre en ligne', authors: ['X'], pages: 120 },
+      ['bnf'],
+      db,
+    )
+    expect(u?.title).toBe('Mon titre')
+    expect(u?.authors).toEqual(['X'])
+    expect(u?.pages).toBe(120)
+    expect(u?.metaState).toBe('found')
+  })
+
+  it('applyMetadata marque introuvable', async () => {
+    const b = await addBook({ isbn13: '9782070368228', metaState: 'pending' }, db)
+    const u = await applyMetadata(b.id, null, [], db)
+    expect(u?.metaState).toBe('not-found')
+  })
+})
+
+describe('quickAddIsbn', () => {
+  it('ajoute, détecte les doublons et refuse les codes invalides', async () => {
+    const { quickAddIsbn } = await import('./books')
+    const { normalizeIsbn } = await import('../core/isbn')
+    const first = await quickAddIsbn('978-2-07-036822-8', normalizeIsbn, db)
+    expect(first.status).toBe('added')
+    if (first.status === 'added') expect(first.book.metaState).toBe('pending')
+    expect((await quickAddIsbn('9782070368228', normalizeIsbn, db)).status).toBe('duplicate')
+    expect((await quickAddIsbn('1234', normalizeIsbn, db)).status).toBe('invalid')
+    expect(await listBooks(db)).toHaveLength(1)
+  })
+})

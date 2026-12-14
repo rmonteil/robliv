@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srw:searchRetrieveResponse xmlns:srw="http://www.loc.gov/zing/srw/">
+  <srw:version>1.2</srw:version>
+  <srw:numberOfRecords>1</srw:numberOfRecords>
+  <srw:records>
+    <srw:record>
+      <srw:recordSchema>unimarcXchange</srw:recordSchema>
+      <srw:recordPacking>xml</srw:recordPacking>
+      <srw:recordData>
+        <mxc:record format="Unimarc" type="Bibliographic" xmlns:mxc="info:lc/xmlns/marcxchange-v2">
+          <mxc:leader>     cam  22     450 </mxc:leader>
+          <mxc:controlfield tag="001">FRBNF000000000000001</mxc:controlfield>
+          <mxc:datafield tag="010" ind1=" " ind2=" ">
+            <mxc:subfield code="a">978-2-01-210140-1</mxc:subfield>
+          </mxc:datafield>
+          <mxc:datafield tag="101" ind1="0" ind2=" ">
+            <mxc:subfield code="a">fre</mxc:subfield>
+          </mxc:datafield>
+          <mxc:datafield tag="200" ind1="1" ind2=" ">
+            <mxc:subfield code="a">Une aventure d'Astérix</mxc:subfield>
+            <mxc:subfield code="h">12</mxc:subfield>
+            <mxc:subfield code="i">Astérix aux jeux olympiques</mxc:subfield>
+            <mxc:subfield code="f">texte de Goscinny</mxc:subfield>
+            <mxc:subfield code="g">dessins de Uderzo</mxc:subfield>
+          </mxc:datafield>
+          <mxc:datafield tag="214" ind1=" " ind2="0">
+            <mxc:subfield code="a">Vanves</mxc:subfield>
+            <mxc:subfield code="c">Hachette</mxc:subfield>
+            <mxc:subfield code="d">DL 2004</mxc:subfield>
+          </mxc:datafield>
+          <mxc:datafield tag="215" ind1=" " ind2=" ">
+            <mxc:subfield code="a">48 p.</mxc:subfield>
+            <mxc:subfield code="c">ill. en coul.</mxc:subfield>
+          </mxc:datafield>
+          <mxc:datafield tag="225" ind1="0" ind2=" ">
+            <mxc:subfield code="a">Une aventure d'Astérix le Gaulois</mxc:subfield>
+            <mxc:subfield code="v">12</mxc:subfield>
+          </mxc:datafield>
+          <mxc:datafield tag="461" ind1=" " ind2="0">
+            <mxc:subfield code="t">Astérix</mxc:subfield>
+            <mxc:subfield code="v">12</mxc:subfield>
+          </mxc:datafield>
+          <mxc:datafield tag="700" ind1=" " ind2="|">
+            <mxc:subfield code="a">Goscinny</mxc:subfield>
+            <mxc:subfield code="b">René</mxc:subfield>
+            <mxc:subfield code="4">0690</mxc:subfield>
+          </mxc:datafield>
+          <mxc:datafield tag="701" ind1=" " ind2="|">
+            <mxc:subfield code="a">Uderzo</mxc:subfield>
+            <mxc:subfield code="b">Albert</mxc:subfield>
+            <mxc:subfield code="4">0440</mxc:subfield>
+          </mxc:datafield>
+        </mxc:record>
+      </srw:recordData>
+      <srw:recordPosition>1</srw:recordPosition>
+    </srw:record>
+  </srw:records>
+</srw:searchRetrieveResponse>

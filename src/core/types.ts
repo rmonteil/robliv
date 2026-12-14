@@ -1,0 +1,73 @@
+/** Modèle de données Robliv. Chaque enregistrement porte updatedAt + deleted pour la sync. */
+
+export type ReadStatus = 'to-read' | 'reading' | 'read'
+
+export interface SeriesHint {
+  name: string
+  number?: number
+  source: 'bnf-200' | 'bnf-461' | 'bnf-225' | 'openlibrary' | 'googlebooks'
+}
+
+export interface BookMetadata {
+  title?: string
+  subtitle?: string
+  authors?: string[]
+  publisher?: string
+  publishedDate?: string
+  pages?: number
+  language?: string
+  coverUrl?: string
+  description?: string
+  seriesHints?: SeriesHint[]
+}
+
+export interface Book extends BookMetadata {
+  id: string
+  isbn13?: string
+  title: string
+  authors: string[]
+  seriesId?: string
+  seriesNumber?: number
+  seriesSource?: 'auto' | 'manual'
+  status: ReadStatus
+  rating?: number
+  location?: string
+  notes?: string
+  /** Métadonnées : 'pending' tant que la recherche en ligne n'a pas abouti. */
+  metaState: 'pending' | 'found' | 'not-found' | 'manual'
+  metaSources?: string[]
+  metaFetchedAt?: number
+  addedAt: number
+  updatedAt: number
+  deleted: boolean
+}
+
+export interface Series {
+  id: string
+  name: string
+  normalizedName: string
+  kind?: 'bd' | 'manga' | 'roman' | 'autre'
+  totalVolumes?: number
+  updatedAt: number
+  deleted: boolean
+}
+
+export interface OutboxEntry {
+  key: string // `${table}:${id}`
+  table: 'books' | 'series'
+  recordId: string
+  at: number
+}
+
+export interface MetaCacheEntry {
+  isbn13: string
+  metadata: BookMetadata | null
+  sources: string[]
+  fetchedAt: number
+}
+
+export const STATUS_LABELS: Record<ReadStatus, string> = {
+  'to-read': 'À lire',
+  reading: 'En cours',
+  read: 'Lu',
+}

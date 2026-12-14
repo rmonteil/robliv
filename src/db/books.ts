@@ -1,0 +1,134 @@
+import { ulid } from 'ulid'
+import type { Book, BookMetadata } from '../core/types'
+import { db as defaultDb, type RoblivDB } from './db'
+
+export type NewBook = Partial<Omit<Book, 'id' | 'addedAt' | 'updatedAt' | 'deleted'>>
+
+function now(): number {
+  return Date.now()
+}
+
+async function touch(db: RoblivDB, id: string, at: number): Promise<void> {
+  await db.outbox.put({ key: `books:${id}`, table: 'books', recordId: id, at })
+}
+
+/** Livres visibles (non supprimés). */
+export async function listBooks(db: RoblivDB = defaultDb): Promise<Book[]> {
+  return (await db.books.toArray()).filter((b) => !b.deleted)
+}
+
+export async function getBook(id: string, db: RoblivDB = defaultDb): Promise<Book | undefined> {
+  const b = await db.books.get(id)
+  return b && !b.deleted ? b : undefined
+}
+
+export async function findByIsbn(
+  isbn13: string,
+  db: RoblivDB = defaultDb,
+): Promise<Book | undefined> {
+  const found = await db.books.where('isbn13').equals(isbn13).toArray()
+  return found.find((b) => !b.deleted)
+}
+
+export async function addBook(input: NewBook, db: RoblivDB = defaultDb): Promise<Book> {
+  const at = now()
+  const book: Book = {
+    title: '',
+    authors: [],
+    status: 'to-read',
+    metaState: 'manual',
+    ...input,
+    id: ulid(),
+    addedAt: at,
+    updatedAt: at,
+    deleted: false,
+  }
+  await db.transaction('rw', db.books, db.outbox, async () => {
+    await db.books.add(book)
+    await touch(db, book.id, at)
+  })
+  return book
+}
+
+export async function updateBook(
+  id: string,
+  changes: Partial<Omit<Book, 'id' | 'addedAt'>>,
+  db: RoblivDB = defaultDb,
+): Promise<Book | undefined> {
+  const at = now()
+  return db.transaction('rw', db.books, db.outbox, async () => {
+    const current = await db.books.get(id)
+    if (!current) return undefined
+    const next: Book = { ...current, ...changes, id, updatedAt: at }
+    await db.books.put(next)
+    await touch(db, id, at)
+    return next
+  })
+}
+
+/** Suppression douce : l'enregistrement reste pour propager la suppression à la sync. */
+export async function deleteBook(id: string, db: RoblivDB = defaultDb): Promise<void> {
+  await updateBook(id, { deleted: true }, db)
+}
+
+/**
+ * Applique des métadonnées trouvées en ligne sans écraser ce que l'utilisateur
+ * a déjà saisi : seuls les champs vides sont remplis.
+ */
+export async function applyMetadata(
+  id: string,
+  meta: BookMetadata | null,
+  sources: string[],
+  db: RoblivDB = defaultDb,
+): Promise<Book | undefined> {
+  const current = await db.books.get(id)
+  if (!current) return undefined
+  if (!meta) return updateBook(id, { metaState: 'not-found', metaFetchedAt: now() }, db)
+  const changes: Partial<Book> = {
+    metaState: 'found',
+    metaSources: sources,
+    metaFetchedAt: now(),
+  }
+  const fill = <K extends keyof BookMetadata>(key: K) => {
+    const value = meta[key]
+    const existing = current[key]
+    const empty =
+      existing === undefined || existing === '' || (Array.isArray(existing) && !existing.length)
+    if (value !== undefined && empty) (changes as BookMetadata)[key] = value
+  }
+  ;(
+    [
+      'title',
+      'subtitle',
+      'authors',
+      'publisher',
+      'publishedDate',
+      'pages',
+      'language',
+      'coverUrl',
+      'description',
+      'seriesHints',
+    ] as const
+  ).forEach(fill)
+  return updateBook(id, changes, db)
+}
+
+export type QuickAddResult =
+  { status: 'added'; book: Book } | { status: 'duplicate'; book: Book } | { status: 'invalid' }
+
+/**
+ * Ajout instantané par ISBN : crée une fiche « en attente » sans attendre le réseau.
+ * Les métadonnées sont complétées ensuite par enrich().
+ */
+export async function quickAddIsbn(
+  raw: string,
+  normalize: (s: string) => string | null,
+  db: RoblivDB = defaultDb,
+): Promise<QuickAddResult> {
+  const isbn13 = normalize(raw)
+  if (!isbn13) return { status: 'invalid' }
+  const existing = await findByIsbn(isbn13, db)
+  if (existing) return { status: 'duplicate', book: existing }
+  const book = await addBook({ isbn13, metaState: 'pending' }, db)
+  return { status: 'added', book }
+}
