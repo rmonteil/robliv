@@ -50,7 +50,8 @@ describe('parseLibibCsv', () => {
       notes: 'prêté à Paul',
       rating: 4,
       status: 'read',
-      metaState: 'found',
+      // ISBN connu : complété en ligne (couverture, série) sans écraser l'export.
+      metaState: 'pending',
     })
     expect(books[0].addedAt).toBe(Date.parse('2023-01-15'))
     // ISBN-10 seul, sans titre : à compléter en ligne.
@@ -63,5 +64,45 @@ describe('parseLibibCsv', () => {
 
   it('refuse un fichier sans colonne titre', () => {
     expect(() => parseLibibCsv('a,b\n1,2')).toThrow(/Libib/)
+  })
+})
+
+describe('format réel Libib (en-tête complet, décembre 2026)', () => {
+  const header =
+    'id,item_type,title,creators,first_name,last_name,collection,ean_isbn13,upc_isbn10,description,publisher,publish_date,group,tags,notes,price,length,number_of_discs,number_of_players,age_group,ensemble,aspect_ratio,esrb,rating,review,review_date,status,began,completed,added,copies'
+  const row = (fields: Record<string, string>) =>
+    header
+      .split(',')
+      .map((h) => `"${(fields[h] ?? '').replace(/"/g, '""')}"`)
+      .join(',')
+  const csv = [
+    header,
+    row({
+      id: 'abc123',
+      item_type: 'book',
+      title: 'Ma série T01 : Le début&nbsp;!',
+      creators: 'Auteur Un, Autrice Deux',
+      collection: 'Mes livres',
+      ean_isbn13: '9782070368228',
+      upc_isbn10: '207036822X',
+      publisher: 'Éditeur',
+      publish_date: '2016-01-01',
+      group: 'Ma série',
+      length: '48',
+      added: '2024-02-19',
+      copies: '1',
+    }),
+  ].join('\n')
+
+  it('lit pages, groupe (comme série) et décode les entités HTML', () => {
+    const [b] = parseLibibCsv(csv)
+    expect(b).toMatchObject({
+      title: 'Ma série T01 : Le début !',
+      authors: ['Auteur Un', 'Autrice Deux'],
+      pages: 48,
+      publishedDate: '2016',
+      seriesHints: [{ name: 'Ma série', source: 'libib' }],
+      metaState: 'pending',
+    })
   })
 })

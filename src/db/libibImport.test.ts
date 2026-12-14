@@ -14,7 +14,7 @@ describe('import Libib', () => {
   it('ajoute les livres, ignore les doublons et range les séries', async () => {
     const db = new RoblivDB(`t-${Math.random()}`)
     const r = await importLibib(csv, db)
-    expect(r).toEqual({ added: 2, duplicates: 1, toFetch: 0 })
+    expect(r).toEqual({ added: 2, duplicates: 1, toFetch: 1 })
     const books = await listBooks(db)
     expect(books.map((b) => b.status).sort()).toEqual(['read', 'reading'])
     const series = await listSeries(db)

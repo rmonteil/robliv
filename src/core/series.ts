@@ -100,31 +100,36 @@ function parseNumber(raw: string): number | undefined {
   return romanToInt(raw)
 }
 
-const VOLUME_WORD = String.raw`(?:tome|t\.?|vol\.?|volume|livre|episode|épisode|album|n°|no\.?|#|part|book)`
-const NUM = String.raw`(\d+(?:[.,]5)?|[ivxlc]+)`
+// Mot de tomaison suivi d'un numéro en chiffres : « Tome 3 », « T03 », « vol. 12 », « n°41 ».
+const VOLUME_DIGITS = String.raw`\b(?:tome|t\.?|vol\.?|volume|livre|[ée]pisode|album|n°|no\.|part|book)\s*(\d{1,3}(?:[.,]5)?)\b|#\s*(\d{1,3})\b`
+// En chiffres romains, seulement après un mot complet : « tome IV », « livre II ».
+const VOLUME_ROMAN = String.raw`\b(?:tome|vol\.|volume|livre|part|book)\s+([ivxlc]+)\b`
+
+/** « Série - Titre » : le nom de série est le premier segment séparé par un tiret espacé. */
+function firstSegment(name: string): string {
+  const parts = name.split(/\s+[-–—]\s+/)
+  return parts.length > 1 && parts[0].length >= 2 ? parts[0] : name
+}
 
 /**
- * Analyse du titre : « Série, Tome 3 », « Série T03 : Titre », « Série - 3 - Titre »,
- * « Série vol. 3 », « Série 3 » (ce dernier est peu sûr).
+ * Analyse du titre : « Série, Tome 3 », « Série T03 Titre », « Série - Titre - n°41 »,
+ * « Série vol. 3 », « tome IV », puis, moins sûrs, « Série - 3 - Titre » et « Série 01 - Titre ».
  */
 export function parseTitle(title: string): SeriesGuess | null {
-  const t = title.trim()
+  const t = title.replace(/&nbsp;| /g, ' ').trim()
 
-  // Mot explicite (tome, T, vol…) suivi d'un numéro.
-  const explicit = new RegExp(
-    String.raw`^(.+?)[\s,.:\-–—(]*\b${VOLUME_WORD}\s*${NUM}\b\)?(?:\s*[-–—:.,]\s*(.*))?$`,
-    'i',
-  ).exec(t)
-  if (explicit) {
-    const name = cleanName(explicit[1])
-    const number = parseNumber(explicit[2])
-    if (name.length >= 2 && number !== undefined) {
+  for (const pattern of [VOLUME_DIGITS, VOLUME_ROMAN]) {
+    const m = new RegExp(pattern, 'i').exec(t)
+    if (!m || m.index === 0) continue
+    const name = cleanName(firstSegment(cleanName(t.slice(0, m.index))))
+    const number = parseNumber(m[1] ?? m[2])
+    if (name.length >= 2 && number !== undefined && number > 0) {
       return { name, number, confidence: 'high', rule: 'titre-tome' }
     }
   }
 
-  // « Série - 3 - Sous-titre » ou « Série 3 : Sous-titre ».
-  const dashed = /^(.+?)\s*[-–—]\s*(\d{1,3})\s*[-–—:]\s*(.+)$/.exec(t)
+  // « Série - 3 - Sous-titre »
+  const dashed = /^(.+?)\s+[-–—]\s+(\d{1,3})\s*[-–—:]\s*(.+)$/.exec(t)
   if (dashed) {
     return {
       name: cleanName(dashed[1]),
@@ -133,7 +138,8 @@ export function parseTitle(title: string): SeriesGuess | null {
       rule: 'titre-tirets',
     }
   }
-  const trailing = /^(.+?\D)\s+(\d{1,3})(?:\s*[:.]\s*(.+))?$/.exec(t)
+  // « Série 3 : Sous-titre », « Série 01 - Sous-titre », « Série 3 »
+  const trailing = /^(.+?\D)\s+(\d{1,3})(?:\s*[:\-–—]\s*(.+)|\s*\.\s+(.+))?$/.exec(t)
   if (trailing && !/\b(1[5-9]|20)\d\d$/.test(trailing[1] + trailing[2])) {
     const name = cleanName(trailing[1])
     const number = Number(trailing[2])
@@ -145,6 +151,7 @@ export function parseTitle(title: string): SeriesGuess | null {
 }
 
 const HINT_RANK: Record<SeriesHint['source'], number> = {
+  libib: -1,
   'bnf-461': 0,
   'bnf-200': 1,
   openlibrary: 2,
@@ -165,8 +172,9 @@ export function guessSeries(meta: Pick<BookMetadata, 'title' | 'seriesHints'>): 
     }
     return {
       name: cleanName(h.name),
-      number: h.number,
-      confidence: h.source.startsWith('bnf') ? 'high' : 'low',
+      // Pas de numéro dans l'indice (groupe Libib…) : on le prend dans le titre.
+      number: h.number ?? (meta.title ? parseTitle(meta.title)?.number : undefined),
+      confidence: h.source.startsWith('bnf') || h.source === 'libib' ? 'high' : 'low',
       rule: h.source,
     }
   }

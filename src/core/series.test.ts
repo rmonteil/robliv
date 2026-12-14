@@ -22,7 +22,19 @@ describe('parseTitle', () => {
     ['Les Vieux Fourneaux, Tome 3 : Celui qui part', 'Les Vieux Fourneaux', 3, 'high'],
     ['Blacksad - Tome 6 - Alors, tout tombe', 'Blacksad', 6, 'high'],
     ['One Piece T05', 'One Piece', 5, 'high'],
-    ['One Piece - Édition originale - Tome 105', 'One Piece - Édition originale', 105, 'high'],
+    ['One Piece - Édition originale - Tome 105', 'One Piece', 105, 'high'],
+    ['Jour J T08 Paris brule encore', 'Jour J', 8, 'high'],
+    ['Universal War One T01 Genese (NED)', 'Universal War One', 1, 'high'],
+    ['Astérix - Astérix en Lusitanie - n°41', 'Astérix', 41, 'high'],
+    ['Jour J T01 : Les Russes sur la Lune&nbsp;!', 'Jour J', 1, 'high'],
+    [
+      'La Grande épopée de Picsou - Tome 01: La Jeunesse de Picsou - 1/2',
+      'La Grande épopée de Picsou',
+      1,
+      'high',
+    ],
+    ['Métro 2035: Métro, T3 (Métro 2033)', 'Métro 2035: Métro', 3, 'high'],
+    ['Androïdes 01 - Résurrection', 'Androïdes', 1, 'low'],
     ['Naruto vol. 12', 'Naruto', 12, 'high'],
     ["L'Arabe du futur (Tome 2)", "L'Arabe du futur", 2, 'high'],
     ['Le Trône de fer, tome IV', 'Le Trône de fer', 4, 'high'],
@@ -38,6 +50,10 @@ describe('parseTitle', () => {
     expect(parseTitle('1984')).toBeNull()
     expect(parseTitle('Paris 2024')).toBeNull()
     expect(parseTitle('Les Misérables')).toBeNull()
+    expect(parseTitle("L' Univers dans une coquille de noix")).toBeNull()
+    expect(parseTitle('Le complot du croissant')).toBeNull()
+    expect(parseTitle("2001, l'odyssée de l'espace")).toBeNull()
+    expect(parseTitle('Les Annales du Disque-Monde - Le faucheur')).toBeNull()
   })
 })
 
@@ -85,6 +101,15 @@ describe('guessSeries', () => {
         seriesHints: [{ name: 'Les Enquêtes de Mirette', number: 3, source: 'bnf-225' }],
       }),
     ).toMatchObject({ name: 'Les Enquêtes de Mirette', confidence: 'low' })
+  })
+
+  it('complète le numéro d’un groupe Libib avec le titre', () => {
+    expect(
+      guessSeries({
+        title: 'Jour J T26: La Ballade des pendus',
+        seriesHints: [{ name: 'Jour J', source: 'libib' }],
+      }),
+    ).toMatchObject({ name: 'Jour J', number: 26, confidence: 'high' })
   })
 
   it('se rabat sur le titre', () => {

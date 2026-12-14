@@ -5,7 +5,7 @@ export type ReadStatus = 'to-read' | 'reading' | 'read'
 export interface SeriesHint {
   name: string
   number?: number
-  source: 'bnf-200' | 'bnf-461' | 'bnf-225' | 'openlibrary' | 'googlebooks'
+  source: 'libib' | 'bnf-200' | 'bnf-461' | 'bnf-225' | 'openlibrary' | 'googlebooks'
 }
 
 export interface BookMetadata {
