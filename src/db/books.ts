@@ -2,7 +2,7 @@ import { ulid } from 'ulid'
 import type { Book, BookMetadata } from '../core/types'
 import { db as defaultDb, type RoblivDB } from './db'
 
-export type NewBook = Partial<Omit<Book, 'id' | 'addedAt' | 'updatedAt' | 'deleted'>>
+export type NewBook = Partial<Omit<Book, 'id' | 'updatedAt' | 'deleted'>>
 
 function now(): number {
   return Date.now()
@@ -39,7 +39,7 @@ export async function addBook(input: NewBook, db: RoblivDB = defaultDb): Promise
     metaState: 'manual',
     ...input,
     id: ulid(),
-    addedAt: at,
+    addedAt: input.addedAt ?? at,
     updatedAt: at,
     deleted: false,
   }

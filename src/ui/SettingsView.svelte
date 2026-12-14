@@ -1,5 +1,7 @@
 <script lang="ts">
   import { exportLibrary, importLibrary } from '../db/backup'
+  import { importLibib } from '../db/libibImport'
+  import { enrichPending } from '../lib/enrich'
   import { library } from '../lib/store.svelte'
 
   let message = $state('')
@@ -12,6 +14,22 @@
     a.download = `robliv-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(a.href)
+  }
+
+  let libibMessage = $state('')
+  async function doLibib(e: Event) {
+    const input = e.currentTarget as HTMLInputElement
+    const file = input.files?.[0]
+    if (!file) return
+    libibMessage = 'Import en cours…'
+    try {
+      const r = await importLibib(await file.text())
+      libibMessage = `${r.added} livre(s) importé(s)${r.duplicates ? `, ${r.duplicates} déjà présent(s)` : ''}${r.toFetch ? `, ${r.toFetch} à compléter en ligne` : ''}.`
+      if (r.toFetch) void enrichPending()
+    } catch (err) {
+      libibMessage = (err as Error).message
+    }
+    input.value = ''
   }
 
   async function doImport(e: Event) {
@@ -41,6 +59,17 @@
     </label>
   </div>
   {#if message}<p>{message}</p>{/if}
+
+  <h2>Importer depuis Libib</h2>
+  <p class="muted">
+    Dans Libib : Paramètres → Exporter, puis choisissez le fichier CSV. Les livres déjà présents
+    sont ignorés et les séries sont rangées automatiquement.
+  </p>
+  <label class="button">
+    Choisir l’export Libib (CSV)…
+    <input type="file" accept=".csv,text/csv" onchange={doLibib} hidden />
+  </label>
+  {#if libibMessage}<p>{libibMessage}</p>{/if}
 
   <h2>À propos</h2>
   <p class="muted">

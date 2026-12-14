@@ -1,15 +1,37 @@
 <script lang="ts">
   import { STATUS_LABELS, type Book, type ReadStatus } from '../core/types'
   import { deleteBook, updateBook } from '../db/books'
+  import { autoAssignSeries, confirmSeries, setBookSeries } from '../db/series'
   import { enrich } from '../lib/enrich'
   import { go } from '../lib/router.svelte'
-  import { library } from '../lib/store.svelte'
+  import { library, seriesOf } from '../lib/store.svelte'
   import BookMeta from './BookMeta.svelte'
   import Cover from './Cover.svelte'
 
   let { id }: { id: string } = $props()
   const book = $derived(library.books.find((b) => b.id === id))
+  const series = $derived(book ? seriesOf(book) : undefined)
+  let editSeries = $state(false)
+  let seriesName = $state('')
+  let seriesNumber = $state('')
   let confirmDelete = $state(false)
+
+  function startEditSeries() {
+    seriesName = series?.name ?? ''
+    seriesNumber = book?.seriesNumber?.toString() ?? ''
+    editSeries = true
+  }
+
+  async function saveSeries(e: Event) {
+    e.preventDefault()
+    const n = Number(seriesNumber.replace(',', '.'))
+    await setBookSeries(
+      id,
+      seriesName.trim() || null,
+      seriesNumber && Number.isFinite(n) ? n : undefined,
+    )
+    editSeries = false
+  }
   let refreshing = $state(false)
 
   function save(changes: Partial<Book>) {
@@ -73,10 +95,58 @@
       </div>
     </header>
 
+    <div class="series">
+      {#if editSeries}
+        <form onsubmit={saveSeries}>
+          <input
+            bind:value={seriesName}
+            list="series-names"
+            placeholder="Nom de la série (vide = aucune)"
+            aria-label="Série"
+          />
+          <input
+            class="number"
+            bind:value={seriesNumber}
+            inputmode="decimal"
+            placeholder="Tome"
+            aria-label="Numéro de tome"
+          />
+          <button class="primary" type="submit">OK</button>
+          <button type="button" onclick={() => (editSeries = false)}>Annuler</button>
+          <datalist id="series-names">
+            {#each library.series as s (s.id)}<option value={s.name}></option>{/each}
+          </datalist>
+        </form>
+      {:else if series}
+        <span>
+          Série <a href="#/serie/{series.id}">{series.name}</a>{book.seriesNumber !== undefined
+            ? `, tome ${book.seriesNumber}`
+            : ''}
+        </span>
+        {#if book.seriesToConfirm}
+          <span class="flag">détectée automatiquement</span>
+          <button class="small primary" onclick={() => confirmSeries(id)}>Confirmer</button>
+        {/if}
+        <button class="small" onclick={startEditSeries}>Modifier</button>
+      {:else}
+        <span class="muted">Aucune série</span>
+        <button class="small" onclick={startEditSeries}>Ajouter à une série</button>
+      {/if}
+    </div>
+
     {#if book.description}<p class="description">{book.description}</p>{/if}
 
     <div class="fields">
-      <label>Titre <input value={book.title} onchange={text('title')} /></label>
+      <label>
+        Titre
+        <input
+          value={book.title}
+          onchange={async (e) => {
+            await updateBook(id, { title: e.currentTarget.value.trim() })
+            await autoAssignSeries(id)
+          }}
+        />
+      </label>
       <label>Sous-titre <input value={book.subtitle ?? ''} onchange={text('subtitle')} /></label>
       <label>
         Auteurs
@@ -185,6 +255,36 @@
   }
   .rating button.on {
     color: var(--accent);
+  }
+  .series {
+    margin-top: 1.2rem;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 0.9rem;
+  }
+  .series form {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .series form input {
+    flex: 1;
+    min-width: 10rem;
+  }
+  .series form input.number {
+    flex: 0 0 5rem;
+    min-width: 0;
+  }
+  .flag {
+    font-size: 0.78rem;
+    color: var(--accent);
+  }
+  button.small {
+    padding: 0.25rem 0.7rem;
+    font-size: 0.82rem;
   }
   .description {
     margin: 1.2rem 0 0;

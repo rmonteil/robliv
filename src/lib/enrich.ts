@@ -1,6 +1,7 @@
 import type { Book } from '../core/types'
 import { db } from '../db/db'
 import { applyMetadata } from '../db/books'
+import { autoAssignSeries } from '../db/series'
 import { lookupIsbn } from '../sources'
 
 const inflight = new Set<string>()
@@ -12,6 +13,7 @@ export async function enrich(book: Book, opts: { force?: boolean } = {}): Promis
   try {
     const r = await lookupIsbn(book.isbn13, { useCache: !opts.force })
     await applyMetadata(book.id, r.metadata, r.sources)
+    await autoAssignSeries(book.id)
   } catch (e) {
     console.warn('[robliv] métadonnées indisponibles pour', book.isbn13, e)
   } finally {
