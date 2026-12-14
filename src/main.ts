@@ -7,8 +7,9 @@ import { applyTheme, getTheme } from './lib/theme'
 applyTheme(getTheme())
 installRipple()
 
-const app = mount(App, {
-  target: document.getElementById('app')!,
-})
+const target = document.getElementById('app')!
+// Retire l'accueil statique de index.html (destiné aux robots sans JavaScript).
+target.replaceChildren()
+const app = mount(App, { target })
 
 export default app
