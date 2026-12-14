@@ -1,11 +1,18 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Book, MetaCacheEntry, OutboxEntry, Series } from '../core/types'
 
+/** Petites valeurs persistantes (état de la sync…). */
+export interface KeyValue {
+  key: string
+  value: unknown
+}
+
 export class RoblivDB extends Dexie {
   books!: EntityTable<Book, 'id'>
   series!: EntityTable<Series, 'id'>
   outbox!: EntityTable<OutboxEntry, 'key'>
   metaCache!: EntityTable<MetaCacheEntry, 'isbn13'>
+  kv!: EntityTable<KeyValue, 'key'>
 
   constructor(name = 'robliv') {
     super(name)
@@ -15,6 +22,7 @@ export class RoblivDB extends Dexie {
       outbox: 'key, at',
       metaCache: 'isbn13, fetchedAt',
     })
+    this.version(2).stores({ kv: 'key' })
   }
 }
 

@@ -3,6 +3,7 @@
   import { startUpdateChecks } from './lib/appUpdate.svelte'
   import { enrichPending } from './lib/enrich'
   import { route } from './lib/router.svelte'
+  import { startSync, sync } from './lib/sync.svelte'
   import AddView from './ui/AddView.svelte'
   import BookView from './ui/BookView.svelte'
   import Library from './ui/Library.svelte'
@@ -25,6 +26,7 @@
   onMount(() => {
     void enrichPending()
     startUpdateChecks()
+    startSync()
   })
 </script>
 
@@ -36,7 +38,10 @@
       <a href="#/series" class:on={section === 'series' || section === 'serie'}>Séries</a>
       <a href="#/ajouter" class:on={section === 'add' || section === 'scan'}>Ajouter</a>
       <a href="#/reglages" class:on={section === 'settings'} aria-label="Réglages" title="Réglages">
-        ⚙
+        ⚙{#if sync.connected && (sync.status === 'error' || sync.status === 'needs-auth')}<span
+            class="alert"
+            title="Synchronisation à vérifier"
+          ></span>{/if}
       </a>
     </div>
   </nav>
@@ -62,6 +67,15 @@
 </div>
 
 <style>
+  .alert {
+    display: inline-block;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #d9822b;
+    margin-left: 0.15rem;
+    vertical-align: super;
+  }
   .shell {
     max-width: 52rem;
     margin: 0 auto;
