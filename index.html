@@ -20,14 +20,29 @@
     </script>
   </head>
   <body>
-    <div id="app"></div>
-    <noscript>
-      <p>Robliv : gestionnaire de bibliothèque personnelle (livres, BD, séries).</p>
-      <p>
-        <a href="/privacy.html">Politique de confidentialité</a> ·
-        <a href="/terms.html">Conditions d’utilisation</a>
-      </p>
-    </noscript>
+    <!-- Accueil statique (lu par Google et les robots sans JavaScript), remplacé par l'app au démarrage. -->
+    <div id="app">
+      <main
+        style="
+          max-width: 40rem;
+          margin: 0 auto;
+          padding: 2rem 1.25rem;
+          font-family: system-ui, sans-serif;
+        "
+      >
+        <h1>Robliv</h1>
+        <p>
+          Robliv est un gestionnaire de bibliothèque personnelle, simple et rapide : scannez le
+          code-barres de vos livres et BD, les fiches se remplissent toutes seules et les séries
+          sont détectées automatiquement. Application web et Android, synchronisée via votre propre
+          Google Drive.
+        </p>
+        <p>
+          <a href="/privacy.html">Politique de confidentialité</a> ·
+          <a href="/terms.html">Conditions d’utilisation</a>
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
