@@ -14,9 +14,17 @@
   let {
     title = '',
     back = false,
+    close = false,
     actions,
     children,
-  }: { title?: string; back?: boolean; actions?: Snippet; children?: Snippet } = $props()
+  }: {
+    title?: string
+    back?: boolean
+    /** Croix au lieu de la flèche (mode sélection). */
+    close?: boolean
+    actions?: Snippet
+    children?: Snippet
+  } = $props()
 
   let scrolled = $state(false)
   $effect(() => {
@@ -30,8 +38,12 @@
 <header class="app-bar" class:scrolled>
   <div class="row">
     {#if back}
-      <button class="icon-button nav-icon" onclick={handleBack} aria-label="Retour">
-        <Icon name="back" />
+      <button
+        class="icon-button nav-icon"
+        onclick={handleBack}
+        aria-label={close ? 'Fermer' : 'Retour'}
+      >
+        <Icon name={close ? 'close' : 'back'} />
       </button>
     {/if}
     {#if children}

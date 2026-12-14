@@ -82,6 +82,33 @@ export async function rememberCover(
   await updateBook(id, { coverUrl: url }, db)
 }
 
+/**
+ * Modifie plusieurs livres d'un coup (actions groupées). Renvoie leur état d'avant,
+ * pour pouvoir annuler avec restoreBooks().
+ */
+export async function updateBooks(
+  ids: string[],
+  changes: Partial<Omit<Book, 'id' | 'addedAt'>>,
+  db: RoblivDB = defaultDb,
+): Promise<Book[]> {
+  const at = now()
+  return db.transaction('rw', db.books, db.outbox, async () => {
+    const before = (await db.books.bulkGet(ids)).filter((b): b is Book => !!b)
+    await db.books.bulkPut(before.map((b) => ({ ...b, ...changes, id: b.id, updatedAt: at })))
+    for (const b of before) await touch(db, b.id, at)
+    return before
+  })
+}
+
+/** Remet des livres dans l'état capturé par updateBooks() (bouton « Annuler »). */
+export async function restoreBooks(before: Book[], db: RoblivDB = defaultDb): Promise<void> {
+  const at = now()
+  await db.transaction('rw', db.books, db.outbox, async () => {
+    await db.books.bulkPut(before.map((b) => ({ ...b, updatedAt: at })))
+    for (const b of before) await touch(db, b.id, at)
+  })
+}
+
 /** Suppression douce : l'enregistrement reste pour propager la suppression à la sync. */
 export async function deleteBook(id: string, db: RoblivDB = defaultDb): Promise<void> {
   await updateBook(id, { deleted: true }, db)

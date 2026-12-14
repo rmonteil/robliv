@@ -9,6 +9,22 @@
   import Menu from './Menu.svelte'
   import TopAppBar from './TopAppBar.svelte'
   import UpdateBanner from './UpdateBanner.svelte'
+  import BatchBar from './BatchBar.svelte'
+  import { longpress } from '../lib/longpress'
+  import { Selection } from '../lib/selection.svelte'
+
+  const selection = new Selection()
+  /** En mode sélection, un appui sélectionne au lieu d'ouvrir la fiche. */
+  function select(e: MouseEvent, id: string) {
+    if (!selection.active) return
+    e.preventDefault()
+    tick()
+    selection.toggle(id)
+  }
+  function startSelect(id: string) {
+    tick()
+    selection.toggle(id)
+  }
 
   type Sort = 'recent' | 'title' | 'author'
 
@@ -40,31 +56,33 @@
   })
 </script>
 
-<TopAppBar>
-  <label class="search">
-    <Icon name="search" />
-    <input type="search" bind:value={query} placeholder="Rechercher un livre" />
-    <Menu
-      icon="sort"
-      label="Trier"
-      value={sort}
-      items={[
-        { value: 'recent', label: 'Ajout récent' },
-        { value: 'title', label: 'Titre' },
-        { value: 'author', label: 'Auteur' },
-      ]}
-      onselect={(v) => (sort = v as Sort)}
-    />
-    <button
-      class="icon-button"
-      onclick={() => (view = view === 'list' ? 'grid' : 'list')}
-      aria-label={view === 'list' ? 'Afficher en grille' : 'Afficher en liste'}
-      title={view === 'list' ? 'Grille' : 'Liste'}
-    >
-      <Icon name={view === 'list' ? 'grid' : 'list'} />
-    </button>
-  </label>
-</TopAppBar>
+{#if selection.active}
+  <BatchBar {selection} all={shown.map((b) => b.id)} />
+{:else}<TopAppBar>
+    <label class="search">
+      <Icon name="search" />
+      <input type="search" bind:value={query} placeholder="Rechercher un livre" />
+      <Menu
+        icon="sort"
+        label="Trier"
+        value={sort}
+        items={[
+          { value: 'recent', label: 'Ajout récent' },
+          { value: 'title', label: 'Titre' },
+          { value: 'author', label: 'Auteur' },
+        ]}
+        onselect={(v) => (sort = v as Sort)}
+      />
+      <button
+        class="icon-button"
+        onclick={() => (view = view === 'list' ? 'grid' : 'list')}
+        aria-label={view === 'list' ? 'Afficher en grille' : 'Afficher en liste'}
+        title={view === 'list' ? 'Grille' : 'Liste'}
+      >
+        <Icon name={view === 'list' ? 'grid' : 'list'} />
+      </button>
+    </label>
+  </TopAppBar>{/if}
 
 <UpdateBanner />
 
@@ -107,8 +125,20 @@
       <ul class="list">
         {#each shown as book (book.id)}
           <li>
-            <a class="list-item ripple" href="#/livre/{book.id}">
-              <Cover {book} size="sm" />
+            <a
+              class="list-item ripple"
+              class:selected={selection.has(book.id)}
+              href="#/livre/{book.id}"
+              aria-current={selection.has(book.id) ? 'true' : undefined}
+              use:longpress={() => startSelect(book.id)}
+              onclick={(e) => select(e, book.id)}
+            >
+              <span class="thumb">
+                <Cover {book} size="sm" />
+                {#if selection.has(book.id)}<span class="check">
+                    <Icon name="check-circle" size={24} />
+                  </span>{/if}
+              </span>
               <div class="text">
                 <span class="headline">{book.title || book.isbn13 || 'Sans titre'}</span>
                 <span class="supporting"><BookMeta {book} /></span>
@@ -124,8 +154,21 @@
       <ul class="grid">
         {#each shown as book (book.id)}
           <li>
-            <a class="ripple" href="#/livre/{book.id}" title={book.title}>
-              <Cover {book} />
+            <a
+              class="ripple"
+              class:selected={selection.has(book.id)}
+              href="#/livre/{book.id}"
+              title={book.title}
+              aria-current={selection.has(book.id) ? 'true' : undefined}
+              use:longpress={() => startSelect(book.id)}
+              onclick={(e) => select(e, book.id)}
+            >
+              <span class="thumb">
+                <Cover {book} />
+                {#if selection.has(book.id)}<span class="check">
+                    <Icon name="check-circle" size={24} />
+                  </span>{/if}
+              </span>
               <span class="gtitle">{book.title || book.isbn13}</span>
             </a>
           </li>
@@ -232,5 +275,28 @@
   }
   .empty p {
     margin: 0;
+  }
+  .thumb {
+    position: relative;
+    display: block;
+    flex: none;
+  }
+  .check {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--md-shape-full);
+    background: var(--md-surface);
+    color: var(--md-primary);
+  }
+  .selected {
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+  }
+  .grid .selected :global(.cover) {
+    outline: 3px solid var(--md-primary);
+    outline-offset: -3px;
   }
 </style>
