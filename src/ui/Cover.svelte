@@ -38,17 +38,11 @@
     overflow: hidden;
     display: grid;
     place-items: center;
-    background: hsl(var(--hue) 30% 85%);
-    color: hsl(var(--hue) 35% 35%);
+    background: hsl(var(--hue) 30% var(--cover-l));
+    color: hsl(var(--hue) 35% var(--cover-fg-l));
     font-weight: 600;
     letter-spacing: 0.02em;
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
-  }
-  @media (prefers-color-scheme: dark) {
-    .cover {
-      background: hsl(var(--hue) 25% 25%);
-      color: hsl(var(--hue) 40% 75%);
-    }
   }
   .sm {
     width: 2.6rem;

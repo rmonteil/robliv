@@ -2,6 +2,14 @@
   import { exportLibrary, importLibrary } from '../db/backup'
   import { importLibib } from '../db/libibImport'
   import { enrichPending } from '../lib/enrich'
+  import { getTheme, setTheme, type Theme } from '../lib/theme'
+
+  let theme = $state<Theme>(getTheme())
+  const THEMES: { value: Theme; label: string }[] = [
+    { value: 'light', label: 'Clair' },
+    { value: 'dark', label: 'Sombre' },
+    { value: 'system', label: 'Appareil' },
+  ]
   import { library } from '../lib/store.svelte'
 
   let message = $state('')
@@ -46,6 +54,23 @@
 </script>
 
 <section>
+  <h2>Apparence</h2>
+  <div class="segmented" role="radiogroup" aria-label="Thème">
+    {#each THEMES as t (t.value)}
+      <button
+        role="radio"
+        aria-checked={theme === t.value}
+        class:on={theme === t.value}
+        onclick={() => {
+          theme = t.value
+          setTheme(t.value)
+        }}
+      >
+        {t.label}
+      </button>
+    {/each}
+  </div>
+
   <h2>Sauvegarde</h2>
   <p class="muted">
     {library.books.length} livre{library.books.length > 1 ? 's' : ''} sur cet appareil. La synchronisation
@@ -85,6 +110,23 @@
   .muted {
     color: var(--muted);
     font-size: 0.9rem;
+  }
+  .segmented {
+    display: inline-flex;
+    border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+    border-radius: 999px;
+    padding: 0.2rem;
+    gap: 0.2rem;
+  }
+  .segmented button {
+    border: none;
+    border-radius: 999px;
+    padding: 0.35rem 0.9rem;
+    font-size: 0.9rem;
+  }
+  .segmented button.on {
+    background: var(--accent);
+    color: var(--bg);
   }
   .actions {
     display: flex;
