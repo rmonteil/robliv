@@ -6,7 +6,15 @@ export type LibibBook = Pick<Book, 'title' | 'authors' | 'status' | 'metaState'>
   Partial<
     Pick<
       Book,
-      'isbn13' | 'publisher' | 'publishedDate' | 'description' | 'notes' | 'rating' | 'addedAt'
+      | 'isbn13'
+      | 'publisher'
+      | 'publishedDate'
+      | 'description'
+      | 'notes'
+      | 'rating'
+      | 'addedAt'
+      | 'pages'
+      | 'seriesHints'
     >
   >
 
@@ -31,6 +39,8 @@ export function parseLibibCsv(text: string): LibibBook[] {
     publisher: col('publisher'),
     date: col('publish_date', 'published'),
     notes: col('notes'),
+    group: col('group'),
+    length: col('length', 'pages'),
     rating: col('rating'),
     status: col('status'),
     added: col('added', 'date_added'),
@@ -38,7 +48,7 @@ export function parseLibibCsv(text: string): LibibBook[] {
   if (idx.title < 0)
     throw new Error('Colonne « title » introuvable : ce n’est pas un export Libib.')
 
-  const get = (r: string[], i: number) => (i >= 0 ? (r[i] ?? '').trim() : '')
+  const get = (r: string[], i: number) => (i >= 0 ? decodeEntities((r[i] ?? '').trim()) : '')
   const books: LibibBook[] = []
   for (const r of rows.slice(1)) {
     const type = get(r, idx.type).toLowerCase()
@@ -54,6 +64,8 @@ export function parseLibibCsv(text: string): LibibBook[] {
       if (name) authors = [name]
     }
     const rating = Number(get(r, idx.rating))
+    const pages = Number(get(r, idx.length))
+    const group = get(r, idx.group)
     const added = Date.parse(get(r, idx.added))
     books.push({
       title,
@@ -66,11 +78,25 @@ export function parseLibibCsv(text: string): LibibBook[] {
       rating: rating >= 1 && rating <= 5 ? Math.round(rating) : undefined,
       status: mapStatus(get(r, idx.status)),
       addedAt: Number.isFinite(added) ? added : undefined,
-      // Sans titre, on ira chercher les infos en ligne.
-      metaState: title ? 'found' : 'pending',
+      pages: pages > 0 ? pages : undefined,
+      // Le « groupe » Libib est un regroupement choisi par l'utilisateur : une série.
+      seriesHints: group ? [{ name: group, source: 'libib' }] : undefined,
+      // Avec un ISBN, on complète en ligne (couverture, série BnF) sans écraser l'export.
+      metaState: isbn13 ? 'pending' : 'manual',
     })
   }
   return books
+}
+
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
 }
 
 function mapStatus(raw: string): ReadStatus {

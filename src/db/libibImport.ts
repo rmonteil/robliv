@@ -21,7 +21,8 @@ export async function importLibib(text: string, db: RoblivDB = defaultDb): Promi
     const book = await addBook(row, db)
     report.added++
     if (book.metaState === 'pending') report.toFetch++
-    else await autoAssignSeries(book.id, db)
+    // Rangement immédiat d'après le titre ; affiné quand les infos en ligne arrivent.
+    await autoAssignSeries(book.id, db)
   }
   return report
 }

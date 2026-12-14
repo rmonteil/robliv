@@ -1,3 +1,4 @@
+import { fold } from '../core/search'
 import type { BookMetadata } from '../core/types'
 import { db as defaultDb, type RoblivDB } from '../db/db'
 import { lookupBnf } from './bnf'
@@ -55,6 +56,8 @@ export function mergeMetadata(
       }
     }
   }
+  // Sous-titre identique au titre (fréquent chez Open Library) : inutile.
+  if (merged.subtitle && fold(merged.subtitle) === fold(merged.title ?? '')) delete merged.subtitle
   for (const s of ['google', 'openlibrary'] as const) {
     const c = results[s]?.coverUrl
     if (c) {

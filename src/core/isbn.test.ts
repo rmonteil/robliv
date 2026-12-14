@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { cleanIsbn, isbn10To13, isValidIsbn10, isValidIsbn13, normalizeIsbn } from './isbn'
+import {
+  cleanIsbn,
+  isbn10To13,
+  isbn13To10,
+  isValidIsbn10,
+  isValidIsbn13,
+  normalizeIsbn,
+} from './isbn'
 
 describe('cleanIsbn', () => {
   it('retire les séparateurs et met le X en majuscule', () => {
@@ -39,5 +46,14 @@ describe('normalizeIsbn', () => {
     expect(normalizeIsbn('abc')).toBe(null)
     expect(normalizeIsbn('9791032700007')).toBe(null)
     expect(normalizeIsbn('3017620422003')).toBe(null)
+  })
+})
+
+describe('isbn13To10', () => {
+  it('convertit les 978, refuse les 979', () => {
+    expect(isbn13To10('9782205049657')).toBe('2205049658')
+    expect(isbn13To10('9782070360024')).toBe('2070360024')
+    expect(isbn13To10('9782070368228')).toBe('207036822X')
+    expect(isbn13To10('9791032711897')).toBeNull()
   })
 })
