@@ -26,6 +26,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Le moteur de scan ZXing (.wasm, ~1 Mo) est précaché pour scanner hors ligne.
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm}'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
         // Couvertures : gardées en cache sur l'appareil, consultables hors ligne.
         runtimeCaching: [

@@ -72,7 +72,10 @@
   {#if library.ready && library.books.length === 0}
     <div class="empty">
       <p>Votre bibliothèque est vide.</p>
-      <a class="button" href="#/ajouter">Ajouter un premier livre</a>
+      <div class="empty-actions">
+        <a class="button primary" href="#/scanner">Scanner des livres</a>
+        <a class="button" href="#/ajouter">Ajouter à la main</a>
+      </div>
     </div>
   {:else}
     <p class="count">
@@ -219,6 +222,12 @@
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+  .empty-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
   }
   .empty {
     text-align: center;
