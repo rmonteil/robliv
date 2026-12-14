@@ -1,3 +1,5 @@
+import { setSystemBarsDark } from './native.svelte'
+
 export type Theme = 'light' | 'dark' | 'system'
 
 const KEY = 'robliv.theme'
@@ -7,7 +9,7 @@ export function getTheme(): Theme {
   return t === 'light' || t === 'dark' ? t : 'system'
 }
 
-/** Applique le thème : attribut data-theme sur <html> et couleur de la barre système. */
+/** Applique le thème : attribut data-theme sur <html>, couleur et icônes des barres système. */
 export function applyTheme(theme: Theme): void {
   const root = document.documentElement
   if (theme === 'system') root.removeAttribute('data-theme')
@@ -16,7 +18,8 @@ export function applyTheme(theme: Theme): void {
     theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', dark ? '#121821' : '#f7f9fb')
+    ?.setAttribute('content', dark ? '#111318' : '#f9f9ff')
+  setSystemBarsDark(dark)
 }
 
 export function setTheme(theme: Theme): void {

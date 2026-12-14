@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Surface Material 3 de l'app (voir src/app.css) : fond du lancement et de la WebView. -->
+    <color name="app_background">#F9F9FF</color>
+</resources>
