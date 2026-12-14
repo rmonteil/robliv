@@ -5,18 +5,16 @@
   import AddView from './ui/AddView.svelte'
   import BookView from './ui/BookView.svelte'
   import Library from './ui/Library.svelte'
+  import ScanView from './ui/ScanView.svelte'
   import SettingsView from './ui/SettingsView.svelte'
 
   const bookId = $derived(route.path.match(/^\/livre\/(.+)$/)?.[1])
-  const section = $derived(
-    bookId
-      ? 'book'
-      : route.path === '/ajouter'
-        ? 'add'
-        : route.path === '/reglages'
-          ? 'settings'
-          : 'library',
-  )
+  const routes: Record<string, string> = {
+    '/scanner': 'scan',
+    '/ajouter': 'add',
+    '/reglages': 'settings',
+  }
+  const section = $derived(bookId ? 'book' : (routes[route.path] ?? 'library'))
 
   onMount(() => {
     void enrichPending()
@@ -28,7 +26,7 @@
     <a class="brand" href="#/">Robliv</a>
     <div class="links">
       <a href="#/" class:on={section === 'library' || section === 'book'}>Bibliothèque</a>
-      <a href="#/ajouter" class:on={section === 'add'}>Ajouter</a>
+      <a href="#/ajouter" class:on={section === 'add' || section === 'scan'}>Ajouter</a>
       <a href="#/reglages" class:on={section === 'settings'} aria-label="Réglages">Réglages</a>
     </div>
   </nav>
@@ -36,6 +34,8 @@
   <main>
     {#if bookId}
       {#key bookId}<BookView id={bookId} />{/key}
+    {:else if section === 'scan'}
+      <ScanView />
     {:else if section === 'add'}
       <AddView />
     {:else if section === 'settings'}

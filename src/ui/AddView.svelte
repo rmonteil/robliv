@@ -62,6 +62,7 @@
 </script>
 
 <section>
+  <a class="button primary scan" href="#/scanner">Scanner des codes-barres</a>
   <h2>Ajouter par ISBN</h2>
   <p class="hint">
     Tapez ou scannez l’ISBN : le livre est ajouté aussitôt, ses infos arrivent ensuite. Le champ
@@ -112,6 +113,13 @@
 </section>
 
 <style>
+  .scan {
+    display: block;
+    text-align: center;
+    margin-top: 1rem;
+    padding: 0.9rem;
+    font-weight: 600;
+  }
   h2 {
     font-size: 1.05rem;
     margin: 1.5rem 0 0.3rem;

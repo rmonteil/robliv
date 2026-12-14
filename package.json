@@ -11,9 +11,11 @@
     "format": "prettier --write .",
     "lint": "prettier --check . && npm run check",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "android": "vite build && cap sync android && cap open android"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tsconfig/svelte": "^5.0.9",
     "@types/node": "^26.6.12",
@@ -30,8 +32,16 @@
     "workbox-window": "^7.4.1"
   },
   "dependencies": {
+    "@capacitor-mlkit/barcode-scanning": "^9.0.0",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "barcode-detector": "^3.2.6",
     "dexie": "^4.4.7",
     "minisearch": "^7.2.0",
-    "ulid": "^3.0.2"
+    "ulid": "^3.0.2",
+    "zxing-wasm": "^3.1.9"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
