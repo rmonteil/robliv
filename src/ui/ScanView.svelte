@@ -2,7 +2,8 @@
   import { onDestroy, onMount } from 'svelte'
   import { normalizeIsbn } from '../core/isbn'
   import { ScanFilter } from '../core/scanFilter'
-  import { deleteBook, quickAddIsbn } from '../db/books'
+  import { deleteBook, quickAddIsbn, updateBook } from '../db/books'
+  import { takeCoverPhoto } from '../lib/coverPhoto'
   import { enrich } from '../lib/enrich'
   import { success, warning } from '../lib/haptics'
   import { handleBack, setSystemBarsDark } from '../lib/native.svelte'
@@ -47,6 +48,29 @@
     flash = r.status
     setTimeout(() => (flash = null), 350)
     if (r.status === 'added') void enrich(r.book)
+  }
+
+  // Photo de couverture enchaînée au scan : la caméra du scanner est libérée le temps de la photo.
+  let photographing = $state(false)
+  async function photoCover(id: string) {
+    photographing = true
+    await handle?.stop()
+    handle = undefined
+    try {
+      const cover = await takeCoverPhoto()
+      if (cover) {
+        await updateBook(id, { coverUrl: cover })
+        success()
+      }
+    } catch (e) {
+      console.warn('[robliv] photo de couverture', e)
+    }
+    try {
+      handle = await startScanner((raw) => void onCode(raw), video)
+    } catch (e) {
+      error = e instanceof ScanError ? e.message : `Caméra indisponible (${errorText(e)}).`
+    }
+    photographing = false
   }
 
   async function undo(id: string) {
@@ -150,6 +174,11 @@
           <button class="text" onclick={() => undo(last.id)}>Annuler</button>
         {/if}
       </div>
+      {#if last.kind === 'added' && !last.book!.coverUrl && last.book!.metaState !== 'pending'}
+        <button class="tonal photo" disabled={photographing} onclick={() => photoCover(last.id)}>
+          <Icon name="camera" size={18} />Photographier la couverture
+        </button>
+      {/if}
       {#if items.length > 1}
         <ul>
           {#each items.slice(1, 6) as item (item.id)}
@@ -318,5 +347,8 @@
   }
   li.dup::after {
     content: ' · déjà possédé';
+  }
+  .photo {
+    margin: 4px 0 8px;
   }
 </style>
