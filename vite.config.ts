@@ -1,7 +1,7 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vitest/config'
 
-// BASE_PATH vaut "/robliv/" pour GitHub Pages, "/" en local et pour Capacitor.
+// Servi à la racine de robliv.robinmonteil.fr ; BASE_PATH permet un autre sous-chemin si besoin.
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   plugins: [svelte()],

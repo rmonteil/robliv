@@ -21,4 +21,4 @@ npm run build    # build de production dans dist/
 
 ## Déploiement
 
-Chaque push sur `main` lance la CI ; si elle passe, le site est publié sur GitHub Pages (`/robliv/`).
+Chaque push sur `main` lance la CI ; si elle passe, le site est publié sur GitHub Pages à l'adresse https://robliv.robinmonteil.fr.
