@@ -39,7 +39,9 @@ android {
     buildTypes {
         release {
             if (keystorePath) signingConfig signingConfigs.release
-            minifyEnabled true
+            // Pas de minification R8 : elle peut casser les plugins natifs (ML Kit, caméra)
+            // en release seulement, pour un gain de taille négligeable ici.
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
