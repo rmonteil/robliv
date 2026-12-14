@@ -1,0 +1,21 @@
+{
+  "kind": "books#volumes",
+  "totalItems": 1,
+  "items": [
+    {
+      "volumeInfo": {
+        "title": "Astérix aux jeux olympiques",
+        "authors": ["René Goscinny", "Albert Uderzo"],
+        "publisher": "Hachette",
+        "publishedDate": "2004-06-02",
+        "pageCount": 48,
+        "language": "fr",
+        "description": "Les Gaulois aux jeux.",
+        "imageLinks": {
+          "smallThumbnail": "http://books.google.com/books/content?id=abc&printsec=frontcover&img=1&zoom=5&edge=curl&source=gbs_api",
+          "thumbnail": "http://books.google.com/books/content?id=abc&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+        }
+      }
+    }
+  ]
+}

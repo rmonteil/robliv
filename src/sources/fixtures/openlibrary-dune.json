@@ -1,0 +1,14 @@
+{
+  "ISBN:9780441172719": {
+    "title": "Dune",
+    "authors": [{ "url": "https://openlibrary.org/authors/OL79034A", "name": "Frank Herbert" }],
+    "publishers": [{ "name": "Ace" }],
+    "publish_date": "Sep 01, 1990",
+    "number_of_pages": 535,
+    "cover": {
+      "small": "https://covers.openlibrary.org/b/id/1-S.jpg",
+      "medium": "https://covers.openlibrary.org/b/id/1-M.jpg",
+      "large": "https://covers.openlibrary.org/b/id/1-L.jpg"
+    }
+  }
+}
