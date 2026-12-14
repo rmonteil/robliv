@@ -14,15 +14,33 @@
   color: var(--fg);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+  --cover-l: 85%;
+  --cover-fg-l: 35%;
+}
+
+/* Thème sombre : choisi explicitement, ou suivi de l'appareil (par défaut). */
+:root[data-theme='dark'] {
+  --bg: #121821;
+  --fg: #e6ebf1;
+  --muted: #8a96a5;
+  --accent: #8fb0dc;
+  --accent-soft: #1f2b3b;
+  --cover-l: 25%;
+  --cover-fg-l: 75%;
+  color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #121821;
     --fg: #e6ebf1;
     --muted: #8a96a5;
     --accent: #8fb0dc;
     --accent-soft: #1f2b3b;
+    --cover-l: 25%;
+    --cover-fg-l: 75%;
+    color-scheme: dark;
   }
 }
 
