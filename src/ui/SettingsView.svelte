@@ -2,7 +2,12 @@
   import { exportLibrary, importLibrary } from '../db/backup'
   import { importLibib } from '../db/libibImport'
   import { enrichPending } from '../lib/enrich'
+  import { tick } from '../lib/haptics'
+  import { showSnackbar } from '../lib/snackbar.svelte'
   import { getTheme, setTheme, type Theme } from '../lib/theme'
+  import Dialog from './Dialog.svelte'
+  import Icon from './Icon.svelte'
+  import TopAppBar from './TopAppBar.svelte'
 
   let theme = $state<Theme>(getTheme())
   const THEMES: { value: Theme; label: string }[] = [
@@ -28,8 +33,6 @@
     if (min < 60) return `il y a ${min} min`
     return new Date(t).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
   }
-
-  let message = $state('')
 
   async function doExport() {
     const data = await exportLibrary()
@@ -62,146 +65,155 @@
     if (!file) return
     try {
       const r = await importLibrary(await file.text())
-      message = `Import terminé : ${r.books} livre(s) ajoutés ou mis à jour, ${r.keptLocal} déjà à jour.`
+      showSnackbar(
+        `Import terminé : ${r.books} livre(s) ajoutés ou mis à jour, ${r.keptLocal} déjà à jour`,
+      )
     } catch (err) {
-      message = (err as Error).message
+      showSnackbar((err as Error).message)
     }
     ;(e.currentTarget as HTMLInputElement).value = ''
   }
 </script>
 
-<section>
-  <h2>Apparence</h2>
-  <div class="segmented" role="radiogroup" aria-label="Thème">
-    {#each THEMES as t (t.value)}
-      <button
-        role="radio"
-        aria-checked={theme === t.value}
-        class:on={theme === t.value}
-        onclick={() => {
-          theme = t.value
-          setTheme(t.value)
-        }}
-      >
-        {t.label}
-      </button>
-    {/each}
-  </div>
+<TopAppBar title="Réglages" />
 
-  <h2>Synchronisation Google Drive</h2>
-  {#if !sync.available}
-    <p class="muted">La synchronisation n’est pas encore activée sur cette version de Robliv.</p>
-  {:else if !sync.connected}
-    <p class="muted">
-      Retrouvez la même bibliothèque sur tous vos appareils. Robliv range un seul fichier dans un
-      dossier caché de votre Drive et ne voit aucun de vos autres fichiers.
-    </p>
-    <button class="primary" onclick={connectDrive}>Se connecter avec Google</button>
-  {:else}
-    <p>
-      <strong>{STATUS[sync.status] ?? ''}</strong>
-      <span class="muted">
-        · dernière synchro {ago(sync.lastSync)}{sync.pending
-          ? ` · ${sync.pending} modification${sync.pending > 1 ? 's' : ''} en attente`
-          : ''}
-      </span>
-    </p>
-    {#if sync.error}<p class="error">{sync.error}</p>{/if}
-    <div class="actions">
-      <button
-        class:primary={sync.status === 'needs-auth'}
-        disabled={sync.status === 'syncing'}
-        onclick={() => syncNow(true)}
-      >
-        {sync.status === 'needs-auth' ? 'Se reconnecter' : 'Synchroniser maintenant'}
-      </button>
-      {#if confirmDisconnect}
+<section>
+  <h2 class="section-title">Apparence</h2>
+  <div class="block">
+    <div class="segmented" role="radiogroup" aria-label="Thème">
+      {#each THEMES as t (t.value)}
         <button
-          onclick={async () => {
-            confirmDisconnect = false
-            await disconnectDrive()
+          role="radio"
+          aria-checked={theme === t.value}
+          class:on={theme === t.value}
+          onclick={() => {
+            tick()
+            theme = t.value
+            setTheme(t.value)
           }}
         >
-          Confirmer
+          {#if theme === t.value}<Icon name="check" size={18} />{/if}
+          {t.label}
         </button>
-        <button onclick={() => (confirmDisconnect = false)}>Annuler</button>
-      {:else}
-        <button onclick={() => (confirmDisconnect = true)}>Se déconnecter</button>
-      {/if}
+      {/each}
     </div>
-    {#if confirmDisconnect}
-      <p class="muted">
-        Les livres restent sur cet appareil et dans Drive ; seule la synchronisation s’arrête.
-      </p>
-    {/if}
-  {/if}
-  {#if !sync.connected && sync.error}<p class="error">{sync.error}</p>{/if}
-
-  <h2>Sauvegarde</h2>
-  <p class="muted">
-    {library.books.length} livre{library.books.length > 1 ? 's' : ''} sur cet appareil. Exportez une copie
-    de temps en temps si vous le souhaitez.
-  </p>
-  <div class="actions">
-    <button onclick={doExport}>Exporter (JSON)</button>
-    <label class="button">
-      Importer…
-      <input type="file" accept="application/json,.json" onchange={doImport} hidden />
-    </label>
   </div>
-  {#if message}<p>{message}</p>{/if}
 
-  <h2>Importer depuis Libib</h2>
-  <p class="muted">
-    Dans Libib : Paramètres → Exporter, puis choisissez le fichier CSV. Les livres déjà présents
-    sont ignorés et les séries sont rangées automatiquement.
-  </p>
-  <label class="button">
-    Choisir l’export Libib (CSV)…
-    <input type="file" accept=".csv,text/csv" onchange={doLibib} hidden />
-  </label>
-  {#if libibMessage}<p>{libibMessage}</p>{/if}
+  <h2 class="section-title">Synchronisation Google Drive</h2>
+  <div class="block">
+    {#if !sync.available}
+      <p class="supporting-text">
+        La synchronisation n’est pas encore activée sur cette version de Robliv.
+      </p>
+    {:else if !sync.connected}
+      <p class="supporting-text">
+        Retrouvez la même bibliothèque sur tous vos appareils. Robliv range un seul fichier dans un
+        dossier caché de votre Drive et ne voit aucun de vos autres fichiers.
+      </p>
+      <button class="primary" onclick={connectDrive}>Se connecter avec Google</button>
+    {:else}
+      <p class="status">
+        <span class="headline">{STATUS[sync.status] ?? ''}</span>
+        <span class="supporting-text">
+          Dernière synchro {ago(sync.lastSync)}{sync.pending
+            ? ` · ${sync.pending} modification${sync.pending > 1 ? 's' : ''} en attente`
+            : ''}
+        </span>
+      </p>
+      {#if sync.error}<p class="error-text">{sync.error}</p>{/if}
+      <div class="actions">
+        <button
+          class={sync.status === 'needs-auth' ? 'primary' : 'tonal'}
+          disabled={sync.status === 'syncing'}
+          onclick={() => syncNow(true)}
+        >
+          <Icon name="sync" size={18} />
+          {sync.status === 'needs-auth' ? 'Se reconnecter' : 'Synchroniser maintenant'}
+        </button>
+        <button class="text" onclick={() => (confirmDisconnect = true)}>Se déconnecter</button>
+      </div>
+    {/if}
+    {#if !sync.connected && sync.error}<p class="error-text">{sync.error}</p>{/if}
+  </div>
 
-  <h2>À propos</h2>
-  <p class="muted">
-    Robliv · infos livres : BnF, Google Books, Open Library. Les données restent sur vos appareils
-    et, si vous l’activez, dans votre Google Drive.
-  </p>
+  <h2 class="section-title">Sauvegarde</h2>
+  <div class="block">
+    <p class="supporting-text">
+      {library.books.length} livre{library.books.length > 1 ? 's' : ''} sur cet appareil. Exportez une
+      copie de temps en temps si vous le souhaitez.
+    </p>
+    <div class="actions">
+      <button onclick={doExport}><Icon name="download" size={18} />Exporter (JSON)</button>
+      <label class="button">
+        <Icon name="upload" size={18} />Importer…
+        <input type="file" accept="application/json,.json" onchange={doImport} hidden />
+      </label>
+    </div>
+  </div>
+
+  <h2 class="section-title">Importer depuis Libib</h2>
+  <div class="block">
+    <p class="supporting-text">
+      Dans Libib : Paramètres → Exporter, puis choisissez le fichier CSV. Les livres déjà présents
+      sont ignorés et les séries sont rangées automatiquement.
+    </p>
+    <label class="button">
+      <Icon name="file" size={18} />Choisir l’export Libib (CSV)…
+      <input type="file" accept=".csv,text/csv" onchange={doLibib} hidden />
+    </label>
+    {#if libibMessage}<p class="supporting-text">{libibMessage}</p>{/if}
+  </div>
+
+  <h2 class="section-title">À propos</h2>
+  <div class="block">
+    <p class="supporting-text">
+      Robliv · infos livres : BnF, Google Books, Open Library. Les données restent sur vos appareils
+      et, si vous l’activez, dans votre Google Drive.
+    </p>
+  </div>
 </section>
 
+<Dialog bind:open={confirmDisconnect} title="Se déconnecter de Google Drive ?">
+  Les livres restent sur cet appareil et dans Drive ; seule la synchronisation s’arrête.
+  {#snippet actions()}
+    <button onclick={() => (confirmDisconnect = false)}>Annuler</button>
+    <button
+      onclick={async () => {
+        confirmDisconnect = false
+        await disconnectDrive()
+      }}
+    >
+      Se déconnecter
+    </button>
+  {/snippet}
+</Dialog>
+
 <style>
-  h2 {
-    font-size: 1.05rem;
-    margin: 1.5rem 0 0.3rem;
+  .block {
+    padding: 0 var(--gutter) 8px;
+    display: grid;
+    gap: 12px;
+    justify-items: start;
   }
-  .muted {
-    color: var(--muted);
-    font-size: 0.9rem;
+  .block p {
+    margin: 0;
   }
   .segmented {
-    display: inline-flex;
-    border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
-    border-radius: 999px;
-    padding: 0.2rem;
-    gap: 0.2rem;
+    max-width: 28rem;
   }
-  .segmented button {
-    border: none;
-    border-radius: 999px;
-    padding: 0.35rem 0.9rem;
-    font-size: 0.9rem;
+  .status {
+    display: grid;
+    gap: 2px;
   }
-  .segmented button.on {
-    background: var(--accent);
-    color: var(--bg);
-  }
-  .error {
-    color: #c0392b;
-    font-size: 0.9rem;
+  .headline {
+    font: var(--md-body-large);
   }
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 8px;
+  }
+  h2 + .block {
+    margin-bottom: 8px;
   }
 </style>

@@ -3,10 +3,12 @@
   import { formatRanges, missingNumbers } from '../core/series'
   import type { Series } from '../core/types'
   import { mergeSeries, updateSeries } from '../db/series'
-  import { go } from '../lib/router.svelte'
+  import { replace } from '../lib/router.svelte'
   import { library } from '../lib/store.svelte'
   import BookMeta from './BookMeta.svelte'
   import Cover from './Cover.svelte'
+  import Icon from './Icon.svelte'
+  import TopAppBar from './TopAppBar.svelte'
 
   let { id }: { id: string } = $props()
   const series = $derived(library.series.find((s) => s.id === id))
@@ -31,7 +33,7 @@
   async function merge() {
     if (!mergeTarget) return
     await mergeSeries(id, mergeTarget)
-    go(`/serie/${mergeTarget}`)
+    replace(`/serie/${mergeTarget}`)
   }
 
   const KINDS: { value: Series['kind']; label: string }[] = [
@@ -43,169 +45,148 @@
   ]
 </script>
 
+<TopAppBar back title={series?.name ?? ''} />
+
 {#if !library.ready}
   <p></p>
 {:else if !series}
-  <p class="muted">Cette série n’existe plus. <a href="#/series">Toutes les séries</a></p>
+  <p class="page supporting-text">Cette série n’existe plus.</p>
 {:else}
-  <a class="back" href="#/series">← Séries</a>
-  <input
-    class="name"
-    value={series.name}
-    aria-label="Nom de la série"
-    onchange={(e) => {
-      const name = e.currentTarget.value.trim()
-      if (name) void updateSeries(id, { name })
-    }}
-  />
-  <p class="summary">
-    {books.length} tome{books.length > 1 ? 's' : ''} possédé{books.length > 1 ? 's' : ''}
-    {#if missing.length}
-      · <span class="missing">manque {formatRanges(missing)}</span>
-    {:else if books.length > 1}
-      · série complète{series.totalVolumes ? '' : ' jusqu’ici'}
-    {/if}
-  </p>
-
-  <div class="settings">
-    <label>
-      Type
-      <select
-        value={series.kind ?? ''}
-        onchange={(e) =>
-          void updateSeries(id, {
-            kind: (e.currentTarget.value || undefined) as Series['kind'],
-          })}
-      >
-        {#each KINDS as k (k.label)}<option value={k.value ?? ''}>{k.label}</option>{/each}
-      </select>
-    </label>
-    <label>
-      Nombre total de tomes
+  <section class="page">
+    <label class="field">
+      <span>Nom de la série</span>
       <input
-        type="number"
-        min="1"
-        value={series.totalVolumes ?? ''}
-        placeholder="inconnu"
-        onchange={(e) =>
-          void updateSeries(id, { totalVolumes: Number(e.currentTarget.value) || undefined })}
+        value={series.name}
+        onchange={(e) => {
+          const name = e.currentTarget.value.trim()
+          if (name) void updateSeries(id, { name })
+        }}
       />
     </label>
-  </div>
+    <p class="summary">
+      {books.length} tome{books.length > 1 ? 's' : ''} possédé{books.length > 1 ? 's' : ''}
+      {#if missing.length}
+        · <span class="missing">manque {formatRanges(missing)}</span>
+      {:else if books.length > 1}
+        · série complète{series.totalVolumes ? '' : ' jusqu’ici'}
+      {/if}
+    </p>
 
-  <ul>
+    <div class="settings">
+      <label class="field">
+        <span>Type</span>
+        <select
+          value={series.kind ?? ''}
+          onchange={(e) =>
+            void updateSeries(id, {
+              kind: (e.currentTarget.value || undefined) as Series['kind'],
+            })}
+        >
+          {#each KINDS as k (k.label)}<option value={k.value ?? ''}>{k.label}</option>{/each}
+        </select>
+      </label>
+      <label class="field">
+        <span>Nombre total de tomes</span>
+        <input
+          type="number"
+          inputmode="numeric"
+          min="1"
+          value={series.totalVolumes ?? ''}
+          placeholder="inconnu"
+          onchange={(e) =>
+            void updateSeries(id, { totalVolumes: Number(e.currentTarget.value) || undefined })}
+        />
+      </label>
+    </div>
+  </section>
+
+  <ul class="list">
     {#each books as book (book.id)}
       <li>
-        <a href="#/livre/{book.id}">
+        <a class="list-item ripple" href="#/livre/{book.id}">
           <span class="num">{book.seriesNumber ?? '?'}</span>
           <Cover {book} size="sm" />
           <div class="text">
-            <strong>{book.title || book.isbn13}</strong>
-            <BookMeta {book} hideSeries />
+            <span class="headline">{book.title || book.isbn13}</span>
+            <span class="supporting"><BookMeta {book} hideSeries /></span>
           </div>
-          {#if book.seriesToConfirm}<span class="flag">À confirmer</span>{/if}
+          {#if book.seriesToConfirm}<span class="trailing flag">À confirmer</span>{/if}
         </a>
       </li>
     {/each}
   </ul>
 
   {#if others.length}
-    <div class="merge">
-      <label>
-        Même série qu’une autre ? Fusionner avec
-        <select bind:value={mergeTarget}>
-          <option value="">Choisir…</option>
-          {#each others as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
-        </select>
-      </label>
-      <button onclick={merge} disabled={!mergeTarget}>Fusionner</button>
-    </div>
+    <section class="page merge">
+      <h2 class="title">Même série qu’une autre ?</h2>
+      <div class="merge-row">
+        <label class="field grow">
+          <span>Fusionner avec</span>
+          <select bind:value={mergeTarget}>
+            <option value="">Choisir…</option>
+            {#each others as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+          </select>
+        </label>
+        <button class="tonal" onclick={merge} disabled={!mergeTarget}>
+          <Icon name="check" size={18} />Fusionner
+        </button>
+      </div>
+    </section>
   {/if}
 {/if}
 
 <style>
-  .back {
-    display: inline-block;
-    margin: 0.75rem 0 0.6rem;
-    color: var(--muted);
-    text-decoration: none;
-    font-size: 0.9rem;
-  }
-  .name {
-    font-size: 1.4rem;
-    font-weight: 700;
-    border-color: transparent;
-    padding: 0.2rem 0.4rem;
-    margin-left: -0.4rem;
-  }
-  .name:hover {
-    border-color: color-mix(in srgb, var(--fg) 14%, transparent);
-  }
   .summary {
-    margin: 0.3rem 0 1rem;
-    color: var(--muted);
-    font-size: 0.9rem;
+    margin: 8px 0 16px;
+    font: var(--md-body-medium);
+    color: var(--md-on-surface-variant);
   }
   .missing {
-    color: var(--accent);
+    color: var(--md-primary);
   }
   .settings {
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-    margin-bottom: 1rem;
-  }
-  label {
     display: grid;
-    gap: 0.25rem;
-    font-size: 0.78rem;
-    color: var(--muted);
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 8px;
   }
-  .settings input {
-    width: 9rem;
-  }
-  ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-  li a {
-    display: flex;
-    gap: 0.8rem;
-    align-items: center;
-    padding: 0.5rem 0.4rem;
-    border-radius: var(--radius);
-    color: inherit;
-    text-decoration: none;
-  }
-  li a:hover {
-    background: var(--accent-soft);
+  .settings select {
+    width: 100%;
   }
   .num {
     width: 2rem;
     text-align: right;
-    font-weight: 600;
-    color: var(--muted);
+    font: var(--md-title-medium);
+    color: var(--md-on-surface-variant);
     font-variant-numeric: tabular-nums;
   }
-  .text {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    font-size: 0.85rem;
+  .list-item {
+    min-height: 80px;
   }
   .flag {
-    font-size: 0.75rem;
-    color: var(--accent);
+    color: var(--md-primary);
   }
   .merge {
-    margin-top: 2rem;
-    display: flex;
-    gap: 0.6rem;
-    align-items: end;
-    flex-wrap: wrap;
+    margin-top: 24px;
   }
-  .muted {
-    color: var(--muted);
+  .title {
+    font: var(--md-title-small);
+    color: var(--md-primary);
+    margin-bottom: 8px;
+  }
+  .merge-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+  }
+  .merge-row select {
+    width: 100%;
+  }
+  .merge-row button {
+    height: 56px;
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
   }
 </style>

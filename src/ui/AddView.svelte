@@ -3,10 +3,13 @@
   import { addBook, quickAddIsbn } from '../db/books'
   import { autoAssignSeries } from '../db/series'
   import { enrich } from '../lib/enrich'
-  import { go } from '../lib/router.svelte'
+  import { go, replace } from '../lib/router.svelte'
   import { library } from '../lib/store.svelte'
+  import { success, warning } from '../lib/haptics'
   import BookMeta from './BookMeta.svelte'
   import Cover from './Cover.svelte'
+  import Icon from './Icon.svelte'
+  import TopAppBar from './TopAppBar.svelte'
 
   type Entry = { id: string; kind: 'added' | 'duplicate' }
 
@@ -37,7 +40,8 @@
     message = ''
     isbn = ''
     session = [{ id: r.book.id, kind: r.status }, ...session.filter((s) => s.id !== r.book.id)]
-    navigator.vibrate?.(r.status === 'added' ? 40 : [30, 60, 30])
+    if (r.status === 'added') success()
+    else warning()
     if (r.status === 'added') void enrich(r.book)
     input.focus()
   }
@@ -63,116 +67,111 @@
   }
 </script>
 
-<section>
-  <a class="button primary scan" href="#/scanner">Scanner des codes-barres</a>
-  <h2>Ajouter par ISBN</h2>
-  <p class="hint">
-    Tapez ou scannez l’ISBN : le livre est ajouté aussitôt, ses infos arrivent ensuite. Le champ
-    reste prêt pour le suivant.
+<TopAppBar back title="Ajouter un livre">
+  {#snippet actions()}
+    <button
+      class="icon-button"
+      onclick={() => replace('/scanner')}
+      aria-label="Scanner"
+      title="Scanner"
+    >
+      <Icon name="scan" />
+    </button>
+  {/snippet}
+</TopAppBar>
+
+<section class="page">
+  <h2>Par ISBN</h2>
+  <p class="supporting-text">
+    Tapez l’ISBN : le livre est ajouté aussitôt, ses infos arrivent ensuite. Le champ reste prêt
+    pour le suivant.
   </p>
   <form onsubmit={submitIsbn}>
-    <!-- svelte-ignore a11y_autofocus -->
-    <input
-      bind:this={input}
-      bind:value={isbn}
-      inputmode="numeric"
-      placeholder="978…"
-      autocomplete="off"
-      autofocus
-      aria-label="ISBN"
-    />
+    <label class="field grow">
+      <span>ISBN</span>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input
+        bind:this={input}
+        bind:value={isbn}
+        inputmode="numeric"
+        enterkeyhint="done"
+        placeholder="978…"
+        autocomplete="off"
+        autofocus
+      />
+    </label>
     <button class="primary" type="submit">Ajouter</button>
   </form>
-  {#if message}<p class="error">{message}</p>{/if}
+  {#if message}<p class="error-text">{message}</p>{/if}
+</section>
 
-  {#if sessionBooks.length}
-    <ul class="session">
-      {#each sessionBooks as { book, kind } (book!.id)}
-        <li>
-          <a href="#/livre/{book!.id}">
-            <Cover book={book!} size="sm" />
-            <div class="text">
-              <strong>{book!.title || book!.isbn13}</strong>
-              <BookMeta book={book!} />
-            </div>
-            {#if kind === 'duplicate'}<span class="dup">Déjà possédé</span>{/if}
-          </a>
-        </li>
-      {/each}
-    </ul>
-  {/if}
+{#if sessionBooks.length}
+  <ul class="list session">
+    {#each sessionBooks as { book, kind } (book!.id)}
+      <li>
+        <a class="list-item ripple" href="#/livre/{book!.id}">
+          <Cover book={book!} size="sm" />
+          <div class="text">
+            <span class="headline">{book!.title || book!.isbn13}</span>
+            <span class="supporting"><BookMeta book={book!} /></span>
+          </div>
+          {#if kind === 'duplicate'}<span class="trailing dup">Déjà possédé</span>{/if}
+        </a>
+      </li>
+    {/each}
+  </ul>
+{/if}
 
-  <h2>Ajouter sans ISBN</h2>
+<section class="page">
+  <h2>Sans ISBN</h2>
   <form class="manual" onsubmit={submitManual}>
-    <input bind:value={title} placeholder="Titre" aria-label="Titre" />
-    <input
-      bind:value={authors}
-      placeholder="Auteurs, séparés par des virgules"
-      aria-label="Auteurs"
-    />
-    <button type="submit" disabled={!title.trim()}>Créer la fiche</button>
+    <label class="field">
+      <span>Titre</span>
+      <input bind:value={title} enterkeyhint="next" />
+    </label>
+    <label class="field">
+      <span>Auteurs, séparés par des virgules</span>
+      <input bind:value={authors} enterkeyhint="done" />
+    </label>
+    <button class="tonal" type="submit" disabled={!title.trim()}>Créer la fiche</button>
   </form>
 </section>
 
 <style>
-  .scan {
-    display: block;
-    text-align: center;
-    margin-top: 1rem;
-    padding: 0.9rem;
-    font-weight: 600;
-  }
   h2 {
-    font-size: 1.05rem;
-    margin: 1.5rem 0 0.3rem;
+    font: var(--md-title-medium);
+    margin: 16px 0 4px;
   }
-  .hint {
-    color: var(--muted);
-    font-size: 0.85rem;
-    margin: 0 0 0.8rem;
+  .supporting-text {
+    margin: 0 0 16px;
   }
   form {
     display: flex;
-    gap: 0.5rem;
+    gap: 12px;
+    align-items: flex-end;
   }
-  form input {
+  form > button {
+    height: 56px;
+  }
+  .grow {
     flex: 1;
     min-width: 0;
   }
   .manual {
     flex-direction: column;
+    align-items: stretch;
   }
-  .error {
-    color: #b4463a;
-    font-size: 0.85rem;
+  .manual button {
+    align-self: flex-end;
+    height: 40px;
+  }
+  .error-text {
+    margin: 8px 0 0;
   }
   .session {
-    list-style: none;
-    padding: 0;
-    margin: 1rem 0;
-    display: grid;
-    gap: 0.2rem;
-  }
-  .session a {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    padding: 0.45rem;
-    border-radius: var(--radius);
-    color: inherit;
-    text-decoration: none;
-  }
-  .session a:hover {
-    background: var(--accent-soft);
-  }
-  .text {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    font-size: 0.85rem;
+    margin: 16px 0;
   }
   .dup {
-    font-size: 0.75rem;
-    color: var(--accent);
+    color: var(--md-primary);
   }
 </style>

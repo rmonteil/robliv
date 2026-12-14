@@ -4,7 +4,11 @@
   import { ScanFilter } from '../core/scanFilter'
   import { deleteBook, quickAddIsbn } from '../db/books'
   import { enrich } from '../lib/enrich'
-  import { go } from '../lib/router.svelte'
+  import { success, warning } from '../lib/haptics'
+  import { handleBack, setSystemBarsDark } from '../lib/native.svelte'
+  import { applyTheme, getTheme } from '../lib/theme'
+  import { replace } from '../lib/router.svelte'
+  import Icon from './Icon.svelte'
   import { errorText, ScanError, startScanner, type ScannerHandle } from '../lib/scanner'
   import { library } from '../lib/store.svelte'
 
@@ -16,6 +20,7 @@
   let starting = $state(true)
   let entries = $state<Entry[]>([])
   let flash = $state<'added' | 'duplicate' | null>(null)
+  let torch = $state(false)
   const filter = new ScanFilter(3000)
 
   const items = $derived(
@@ -35,7 +40,8 @@
       { id: r.book.id, kind: r.status, at: Date.now() },
       ...entries.filter((e) => e.id !== r.book.id),
     ]
-    navigator.vibrate?.(r.status === 'added' ? 60 : [40, 80, 40])
+    if (r.status === 'added') success()
+    else warning()
     flash = r.status
     setTimeout(() => (flash = null), 350)
     if (r.status === 'added') void enrich(r.book)
@@ -47,6 +53,8 @@
   }
 
   onMount(async () => {
+    // Fond caméra : icônes de la barre d'état en clair.
+    setSystemBarsDark(true)
     try {
       handle = await startScanner((raw) => void onCode(raw), video)
     } catch (e) {
@@ -57,22 +65,41 @@
     }
   })
 
-  onDestroy(() => void handle?.stop())
+  onDestroy(() => {
+    void handle?.stop()
+    applyTheme(getTheme())
+  })
 </script>
 
 <div class="scan-overlay">
   <video bind:this={video} class:hidden={!!error}></video>
 
   <div class="top">
-    <button class="round" onclick={() => go(addedCount ? '/' : '/ajouter')} aria-label="Fermer">
-      ✕
+    <button class="round" onclick={handleBack} aria-label="Fermer">
+      <Icon name="close" />
     </button>
     <span class="counter">
       {addedCount} ajouté{addedCount > 1 ? 's' : ''}
     </span>
-    {#if handle?.toggleTorch}
-      <button class="round" onclick={() => handle?.toggleTorch?.()} aria-label="Lampe">☀</button>
-    {/if}
+    <div class="top-actions">
+      {#if handle?.toggleTorch}
+        <button
+          class="round"
+          class:on={torch}
+          onclick={() => {
+            torch = !torch
+            void handle?.toggleTorch?.()
+          }}
+          aria-label={torch ? 'Éteindre la lampe' : 'Allumer la lampe'}
+          aria-pressed={torch}
+        >
+          <Icon name={torch ? 'torch-on' : 'torch-off'} />
+        </button>
+      {/if}
+      <button class="round" onclick={() => replace('/ajouter')} aria-label="Saisir l’ISBN">
+        <Icon name="keyboard" />
+      </button>
+    </div>
   </div>
 
   <div class="frame {flash ?? ''}" class:hidden={!!error}></div>
@@ -80,13 +107,14 @@
   {#if error}
     <div class="message">
       <p>{error}</p>
-      <a class="button primary" href="#/ajouter">Saisir l’ISBN</a>
+      <button class="primary" onclick={() => replace('/ajouter')}>Saisir l’ISBN</button>
     </div>
   {:else if starting}
     <div class="message"><p>Ouverture de la caméra…</p></div>
   {/if}
 
   <div class="panel">
+    <div class="handle" aria-hidden="true"></div>
     {#if last}
       <div class="last">
         <div class="text">
@@ -104,7 +132,7 @@
           </span>
         </div>
         {#if last.kind === 'added'}
-          <button onclick={() => undo(last.id)}>Annuler</button>
+          <button class="text" onclick={() => undo(last.id)}>Annuler</button>
         {/if}
       </div>
       {#if items.length > 1}
@@ -159,23 +187,34 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: calc(0.8rem + env(safe-area-inset-top)) 1rem 0.8rem;
+    padding: calc(8px + var(--inset-top)) 16px 8px;
+  }
+  .top-actions {
+    display: flex;
+    gap: 8px;
   }
   .round {
-    width: 2.6rem;
-    height: 2.6rem;
+    width: 48px;
+    height: 48px;
+    min-height: 0;
     padding: 0;
     border-radius: 50%;
     border: none;
     background: rgb(0 0 0 / 0.45);
     color: #fff;
-    font-size: 1.1rem;
+  }
+  .round :global(.icon) {
+    margin: 0;
+  }
+  .round.on {
+    background: #fff;
+    color: #000;
   }
   .counter {
     background: rgb(0 0 0 / 0.45);
-    padding: 0.35rem 0.9rem;
-    border-radius: 999px;
-    font-size: 0.9rem;
+    padding: 6px 16px;
+    border-radius: var(--md-shape-full);
+    font: var(--md-label-large);
   }
   .frame {
     position: relative;
@@ -183,7 +222,7 @@
     width: min(80vw, 22rem);
     aspect-ratio: 2.2;
     border: 2px solid rgb(255 255 255 / 0.85);
-    border-radius: 14px;
+    border-radius: var(--md-shape-lg);
     box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.35);
     transition: border-color 0.15s;
   }
@@ -202,13 +241,22 @@
     gap: 1rem;
     justify-items: center;
   }
+  /* Feuille du bas M3 : coins de 28 px, poignée, surface-container-low. */
   .panel {
     position: relative;
-    background: var(--bg);
-    color: var(--fg);
-    border-radius: 18px 18px 0 0;
-    padding: 1rem 1.2rem calc(1rem + env(safe-area-inset-bottom));
-    min-height: 6rem;
+    background: var(--md-surface-container-low);
+    color: var(--md-on-surface);
+    border-radius: var(--md-shape-xl) var(--md-shape-xl) 0 0;
+    padding: 0 24px calc(16px + var(--inset-bottom));
+    min-height: 120px;
+  }
+  .handle {
+    width: 32px;
+    height: 4px;
+    border-radius: 2px;
+    margin: 16px auto 16px;
+    background: var(--md-on-surface-variant);
+    opacity: 0.4;
   }
   .last {
     display: flex;
@@ -222,25 +270,26 @@
     gap: 0.1rem;
   }
   .text strong {
+    font: var(--md-title-medium);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .text span,
   .hint {
-    color: var(--muted);
-    font-size: 0.85rem;
+    color: var(--md-on-surface-variant);
+    font: var(--md-body-medium);
     margin: 0;
   }
   ul {
     list-style: none;
     margin: 0.7rem 0 0;
     padding: 0.6rem 0 0;
-    border-top: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+    border-top: 1px solid var(--md-outline-variant);
     display: grid;
     gap: 0.25rem;
-    font-size: 0.85rem;
-    color: var(--muted);
+    font: var(--md-body-medium);
+    color: var(--md-on-surface-variant);
   }
   li {
     white-space: nowrap;

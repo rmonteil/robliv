@@ -15,8 +15,8 @@ export default defineConfig({
         short_name: 'Robliv',
         description: 'Vos livres, simplement.',
         lang: 'fr',
-        theme_color: '#f7f9fb',
-        background_color: '#f7f9fb',
+        theme_color: '#f9f9ff',
+        background_color: '#f9f9ff',
         display: 'standalone',
         start_url: '.',
         icons: [

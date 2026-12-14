@@ -3,10 +3,15 @@
   import { deleteBook, updateBook } from '../db/books'
   import { autoAssignSeries, confirmSeries, setBookSeries } from '../db/series'
   import { enrich } from '../lib/enrich'
-  import { go } from '../lib/router.svelte'
+  import { back } from '../lib/router.svelte'
   import { library, seriesOf } from '../lib/store.svelte'
+  import { tick } from '../lib/haptics'
+  import { showSnackbar } from '../lib/snackbar.svelte'
   import BookMeta from './BookMeta.svelte'
   import Cover from './Cover.svelte'
+  import Dialog from './Dialog.svelte'
+  import Icon from './Icon.svelte'
+  import TopAppBar from './TopAppBar.svelte'
 
   let { id }: { id: string } = $props()
   const book = $derived(library.books.find((b) => b.id === id))
@@ -44,101 +49,149 @@
   async function refresh() {
     if (!book) return
     refreshing = true
+    showSnackbar('Recherche des infos en ligne…')
     await enrich(book, { force: true })
     refreshing = false
+    const after = library.books.find((b) => b.id === id)
+    showSnackbar(after?.metaState === 'not-found' ? 'Aucune info trouvée en ligne' : 'Fiche à jour')
   }
 
   async function remove() {
-    if (!confirmDelete) {
-      confirmDelete = true
-      return
-    }
+    confirmDelete = false
+    const title = book?.title
     await deleteBook(id)
-    go('/')
+    showSnackbar(title ? `« ${title} » supprimé` : 'Livre supprimé')
+    back()
   }
 </script>
+
+<TopAppBar back>
+  {#snippet actions()}
+    {#if book?.isbn13}
+      <button
+        class="icon-button"
+        onclick={refresh}
+        disabled={refreshing}
+        aria-label="Compléter depuis internet"
+        title="Compléter depuis internet"
+      >
+        <Icon name="web" />
+      </button>
+    {/if}
+    {#if book}
+      <button
+        class="icon-button"
+        onclick={() => (confirmDelete = true)}
+        aria-label="Supprimer"
+        title="Supprimer"
+      >
+        <Icon name="delete" />
+      </button>
+    {/if}
+  {/snippet}
+</TopAppBar>
 
 {#if !library.ready}
   <p></p>
 {:else if !book}
-  <p class="muted">Ce livre n’existe plus. <a href="#/">Retour à la bibliothèque</a></p>
+  <p class="page supporting-text">Ce livre n’existe plus.</p>
 {:else}
-  <article>
-    <a class="back" href="#/">← Bibliothèque</a>
+  <article class="page">
     <header>
       <Cover {book} size="lg" />
-      <div>
+      <div class="head">
         <h1>{book.title || 'Sans titre'}</h1>
         {#if book.subtitle}<p class="subtitle">{book.subtitle}</p>{/if}
-        <p><BookMeta {book} /></p>
-        <div class="status" role="group" aria-label="Statut de lecture">
-          {#each Object.entries(STATUS_LABELS) as [key, label] (key)}
-            <button
-              class:on={book.status === key}
-              onclick={() => save({ status: key as ReadStatus })}
-            >
-              {label}
-            </button>
-          {/each}
-        </div>
+        <p class="meta"><BookMeta {book} /></p>
         <div class="rating" role="group" aria-label="Note">
           {#each [1, 2, 3, 4, 5] as n (n)}
             <button
+              class="icon-button"
               class:on={(book.rating ?? 0) >= n}
               aria-label="{n} sur 5"
-              onclick={() => save({ rating: book.rating === n ? undefined : n })}
+              aria-pressed={(book.rating ?? 0) >= n}
+              onclick={() => {
+                tick()
+                save({ rating: book.rating === n ? undefined : n })
+              }}
             >
-              ★
+              <Icon name={(book.rating ?? 0) >= n ? 'star-fill' : 'star'} />
             </button>
           {/each}
         </div>
       </div>
     </header>
 
+    <div class="segmented status" role="radiogroup" aria-label="Statut de lecture">
+      {#each Object.entries(STATUS_LABELS) as [key, label] (key)}
+        <button
+          role="radio"
+          aria-checked={book.status === key}
+          class:on={book.status === key}
+          onclick={() => {
+            tick()
+            save({ status: key as ReadStatus })
+          }}
+        >
+          {#if book.status === key}<Icon name="check" size={18} />{/if}
+          {label}
+        </button>
+      {/each}
+    </div>
+
     <div class="series">
       {#if editSeries}
         <form onsubmit={saveSeries}>
-          <input
-            bind:value={seriesName}
-            list="series-names"
-            placeholder="Nom de la série (vide = aucune)"
-            aria-label="Série"
-          />
-          <input
-            class="number"
-            bind:value={seriesNumber}
-            inputmode="decimal"
-            placeholder="Tome"
-            aria-label="Numéro de tome"
-          />
-          <button class="primary" type="submit">OK</button>
-          <button type="button" onclick={() => (editSeries = false)}>Annuler</button>
+          <label class="field grow">
+            <span>Série (vide = aucune)</span>
+            <input bind:value={seriesName} list="series-names" />
+          </label>
+          <label class="field number">
+            <span>Tome</span>
+            <input bind:value={seriesNumber} inputmode="decimal" />
+          </label>
+          <div class="form-actions">
+            <button type="button" class="text" onclick={() => (editSeries = false)}>
+              Annuler
+            </button>
+            <button class="primary" type="submit">Enregistrer</button>
+          </div>
           <datalist id="series-names">
             {#each library.series as s (s.id)}<option value={s.name}></option>{/each}
           </datalist>
         </form>
       {:else if series}
-        <span>
-          Série <a href="#/serie/{series.id}">{series.name}</a>{book.seriesNumber !== undefined
-            ? `, tome ${book.seriesNumber}`
-            : ''}
-        </span>
-        {#if book.seriesToConfirm}
-          <span class="flag">détectée automatiquement</span>
-          <button class="small primary" onclick={() => confirmSeries(id)}>Confirmer</button>
-        {/if}
-        <button class="small" onclick={startEditSeries}>Modifier</button>
+        <a class="list-item ripple" href="#/serie/{series.id}">
+          <Icon name="series" />
+          <span class="text">
+            <span class="headline">{series.name}</span>
+            <span class="supporting">
+              {book.seriesNumber !== undefined ? `Tome ${book.seriesNumber}` : 'Tome inconnu'}
+              {#if book.seriesToConfirm}· détectée automatiquement{/if}
+            </span>
+          </span>
+          <Icon name="chevron" />
+        </a>
+        <div class="series-actions">
+          {#if book.seriesToConfirm}
+            <button class="tonal" onclick={() => confirmSeries(id)}>
+              <Icon name="check" size={18} />Confirmer
+            </button>
+          {/if}
+          <button class="text" onclick={startEditSeries}>Modifier la série</button>
+        </div>
       {:else}
-        <span class="muted">Aucune série</span>
-        <button class="small" onclick={startEditSeries}>Ajouter à une série</button>
+        <button class="text add-series" onclick={startEditSeries}>
+          <Icon name="add" size={18} />Ajouter à une série
+        </button>
       {/if}
     </div>
 
     {#if book.description}<p class="description">{book.description}</p>{/if}
 
     <div class="fields">
-      <label>
-        Titre
+      <label class="field wide">
+        <span>Titre</span>
         <input
           value={book.title}
           onchange={async (e) => {
@@ -147,9 +200,12 @@
           }}
         />
       </label>
-      <label>Sous-titre <input value={book.subtitle ?? ''} onchange={text('subtitle')} /></label>
-      <label>
-        Auteurs
+      <label class="field wide">
+        <span>Sous-titre</span>
+        <input value={book.subtitle ?? ''} onchange={text('subtitle')} />
+      </label>
+      <label class="field wide">
+        <span>Auteurs</span>
         <input
           value={book.authors.join(', ')}
           onchange={(e) =>
@@ -161,173 +217,142 @@
             })}
         />
       </label>
-      <label>Éditeur <input value={book.publisher ?? ''} onchange={text('publisher')} /></label>
-      <label>
-        Année <input value={book.publishedDate ?? ''} onchange={text('publishedDate')} />
+      <label class="field">
+        <span>Éditeur</span>
+        <input value={book.publisher ?? ''} onchange={text('publisher')} />
       </label>
-      <label>
-        Pages
+      <label class="field">
+        <span>Année</span>
+        <input
+          value={book.publishedDate ?? ''}
+          inputmode="numeric"
+          onchange={text('publishedDate')}
+        />
+      </label>
+      <label class="field">
+        <span>Pages</span>
         <input
           type="number"
+          inputmode="numeric"
           min="0"
           value={book.pages ?? ''}
           onchange={(e) => save({ pages: Number(e.currentTarget.value) || undefined })}
         />
       </label>
-      <label>Emplacement <input value={book.location ?? ''} onchange={text('location')} /></label>
-      <label class="wide">
-        Notes
+      <label class="field">
+        <span>Emplacement</span>
+        <input value={book.location ?? ''} onchange={text('location')} />
+      </label>
+      <label class="field wide">
+        <span>Notes</span>
         <textarea rows="3" value={book.notes ?? ''} onchange={text('notes')}></textarea>
       </label>
     </div>
 
-    <footer>
-      <span class="muted small">
-        {#if book.isbn13}ISBN {book.isbn13} ·{/if}
-        Ajouté le {new Date(book.addedAt).toLocaleDateString('fr-FR')}
-        {#if book.metaSources?.length}· Infos : {book.metaSources.join(', ')}{/if}
-      </span>
-      <div class="actions">
-        {#if book.isbn13}
-          <button onclick={refresh} disabled={refreshing}>
-            {refreshing ? 'Recherche…' : 'Compléter depuis internet'}
-          </button>
-        {/if}
-        <button class="danger" onclick={remove} onblur={() => (confirmDelete = false)}>
-          {confirmDelete ? 'Confirmer la suppression' : 'Supprimer'}
-        </button>
-      </div>
-    </footer>
+    <p class="footer">
+      {#if book.isbn13}ISBN {book.isbn13} ·{/if}
+      Ajouté le {new Date(book.addedAt).toLocaleDateString('fr-FR')}
+      {#if book.metaSources?.length}· Infos : {book.metaSources.join(', ')}{/if}
+    </p>
   </article>
 {/if}
 
+<Dialog bind:open={confirmDelete} title="Supprimer ce livre ?">
+  {book?.title ? `« ${book.title} » sera retiré` : 'Ce livre sera retiré'} de votre bibliothèque, sur
+  tous vos appareils.
+  {#snippet actions()}
+    <button onclick={() => (confirmDelete = false)}>Annuler</button>
+    <button class="danger" onclick={remove}>Supprimer</button>
+  {/snippet}
+</Dialog>
+
 <style>
-  .back {
-    display: inline-block;
-    margin: 0.75rem 0 1rem;
-    color: var(--muted);
-    text-decoration: none;
-    font-size: 0.9rem;
-  }
   header {
     display: flex;
-    gap: 1.2rem;
+    gap: 16px;
     align-items: flex-start;
+    padding-top: 8px;
+  }
+  .head {
+    flex: 1;
+    min-width: 0;
   }
   h1 {
-    font-size: 1.4rem;
-    margin: 0 0 0.2rem;
-    line-height: 1.2;
+    font: var(--md-headline-small);
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
   }
   .subtitle {
-    margin: 0 0 0.3rem;
-    color: var(--muted);
+    margin: 0 0 4px;
+    font: var(--md-body-large);
+    color: var(--md-on-surface-variant);
   }
-  header p {
-    margin: 0 0 0.8rem;
-    font-size: 0.9rem;
-  }
-  .status {
-    display: flex;
-    gap: 0.3rem;
-    flex-wrap: wrap;
-  }
-  .status button {
-    border-radius: 999px;
-    font-size: 0.85rem;
-    padding: 0.3rem 0.75rem;
-  }
-  .status button.on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--bg);
+  .meta {
+    margin: 0 0 8px;
+    font: var(--md-body-medium);
   }
   .rating {
-    margin-top: 0.6rem;
     display: flex;
+    margin-left: -12px;
   }
-  .rating button {
-    border: none;
-    background: none;
-    padding: 0 0.1rem;
-    font-size: 1.3rem;
-    color: color-mix(in srgb, var(--fg) 20%, transparent);
+  .rating .icon-button {
+    margin: 0;
+    width: 40px;
+    height: 48px;
   }
-  .rating button.on {
-    color: var(--accent);
+  .status {
+    margin-top: 24px;
   }
   .series {
-    margin-top: 1.2rem;
+    margin: 16px calc(-1 * var(--gutter)) 0;
+  }
+  .series .list-item {
+    color: var(--md-on-surface-variant);
+  }
+  .series-actions {
     display: flex;
-    gap: 0.5rem;
-    align-items: center;
-    flex-wrap: wrap;
-    font-size: 0.9rem;
+    gap: 8px;
+    padding: 0 var(--gutter);
+  }
+  .add-series {
+    margin-left: 4px;
   }
   .series form {
     display: flex;
-    gap: 0.4rem;
     flex-wrap: wrap;
-    width: 100%;
+    gap: 12px;
+    padding: 0 var(--gutter);
   }
-  .series form input {
+  .grow {
     flex: 1;
-    min-width: 10rem;
+    min-width: 12rem;
   }
-  .series form input.number {
-    flex: 0 0 5rem;
-    min-width: 0;
+  .number {
+    flex: 0 0 6rem;
   }
-  .flag {
-    font-size: 0.78rem;
-    color: var(--accent);
-  }
-  button.small {
-    padding: 0.25rem 0.7rem;
-    font-size: 0.82rem;
+  .form-actions {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
   }
   .description {
-    margin: 1.2rem 0 0;
-    font-size: 0.9rem;
-    line-height: 1.5;
-    color: var(--muted);
+    margin: 24px 0 0;
+    font: var(--md-body-medium);
+    color: var(--md-on-surface-variant);
   }
   .fields {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-    gap: 0.8rem;
-    margin: 1.5rem 0;
-  }
-  label {
-    display: grid;
-    gap: 0.25rem;
-    font-size: 0.78rem;
-    color: var(--muted);
-  }
-  label input,
-  label textarea {
-    font-size: 0.95rem;
-    color: var(--fg);
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 16px 12px;
+    margin: 24px 0;
   }
   .wide {
     grid-column: 1 / -1;
   }
-  footer {
-    display: grid;
-    gap: 0.8rem;
-  }
-  .actions {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-  }
-  .danger {
-    color: #b4463a;
-  }
-  .muted {
-    color: var(--muted);
-  }
-  .small {
-    font-size: 0.78rem;
+  .footer {
+    font: var(--md-body-small);
+    color: var(--md-on-surface-variant);
+    margin: 0;
   }
 </style>

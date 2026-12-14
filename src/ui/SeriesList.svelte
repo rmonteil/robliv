@@ -3,11 +3,13 @@
   import { formatRanges, missingNumbers } from '../core/series'
   import { redetectAll } from '../db/series'
   import { library } from '../lib/store.svelte'
+  import { showSnackbar } from '../lib/snackbar.svelte'
   import Cover from './Cover.svelte'
+  import Icon from './Icon.svelte'
+  import TopAppBar from './TopAppBar.svelte'
 
   let query = $state('')
   let running = $state(false)
-  let message = $state('')
 
   const rows = $derived.by(() => {
     const q = fold(query.trim())
@@ -34,36 +36,40 @@
     running = true
     const n = await redetectAll()
     running = false
-    message = `${n} livre${n > 1 ? 's' : ''} rattaché${n > 1 ? 's' : ''} à une série.`
+    showSnackbar(`${n} livre${n > 1 ? 's' : ''} rattaché${n > 1 ? 's' : ''} à une série`)
   }
 </script>
 
-<section>
-  <div class="toolbar">
-    <input type="search" bind:value={query} placeholder="Rechercher une série…" />
-  </div>
+<TopAppBar>
+  <label class="search">
+    <Icon name="search" />
+    <input type="search" bind:value={query} placeholder="Rechercher une série" />
+  </label>
+</TopAppBar>
 
+<section>
   {#if library.ready && rows.length === 0 && !query}
     <div class="empty">
-      <p>Aucune série pour l’instant.</p>
-      <p class="muted">
+      <Icon name="series" size={48} />
+      <p class="headline">Aucune série pour l’instant</p>
+      <p class="supporting-text">
         Les séries se créent toutes seules quand vous ajoutez des tomes (BD, mangas, sagas).
       </p>
     </div>
   {:else}
     <p class="count">{rows.length} série{rows.length > 1 ? 's' : ''}</p>
-    <ul>
+    <ul class="list">
       {#each rows as row (row.series.id)}
         <li>
-          <a href="#/serie/{row.series.id}">
+          <a class="list-item ripple" href="#/serie/{row.series.id}">
             <div class="covers">
               {#each row.books.slice(0, 3) as book (book.id)}
                 <Cover {book} size="sm" />
               {/each}
             </div>
             <div class="text">
-              <strong>{row.series.name}</strong>
-              <span class="muted">
+              <span class="headline">{row.series.name}</span>
+              <span class="supporting">
                 {row.books.length} tome{row.books.length > 1 ? 's' : ''}{row.owned
                   ? ` · ${row.owned}`
                   : ''}
@@ -72,7 +78,7 @@
                 <span class="missing">Manque {formatRanges(row.missing)}</span>
               {/if}
             </div>
-            {#if row.toConfirm}<span class="flag">À confirmer</span>{/if}
+            {#if row.toConfirm}<span class="trailing flag">À confirmer</span>{/if}
           </a>
         </li>
       {/each}
@@ -80,38 +86,45 @@
   {/if}
 
   <div class="footer">
-    <button onclick={redetect} disabled={running}>
+    <button class="text" onclick={redetect} disabled={running}>
+      <Icon name="sync" size={18} />
       {running ? 'Détection…' : 'Relancer la détection des séries'}
     </button>
-    {#if message}<span class="muted">{message}</span>{/if}
   </div>
 </section>
 
 <style>
-  .toolbar {
-    padding: 0.75rem 0 0.5rem;
+  .search {
+    flex: 1;
+    min-width: 0;
+    height: 56px;
+    margin: 0 12px 0 -4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-left: 16px;
+    border-radius: var(--md-shape-full);
+    background: var(--md-surface-container-high);
+    color: var(--md-on-surface-variant);
+    cursor: text;
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    border: none;
+    padding: 0 16px 0 8px;
+    background: none;
+    box-shadow: none;
   }
   .count {
-    color: var(--muted);
-    font-size: 0.8rem;
-    margin: 0.25rem 0 0.5rem;
+    font: var(--md-label-medium);
+    color: var(--md-on-surface-variant);
+    margin: 8px var(--gutter) 4px;
   }
-  ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-  li a {
-    display: flex;
-    gap: 0.9rem;
-    align-items: center;
-    padding: 0.6rem 0.4rem;
-    border-radius: var(--radius);
-    color: inherit;
-    text-decoration: none;
-  }
-  li a:hover {
-    background: var(--accent-soft);
+  .list-item {
+    min-height: 88px;
   }
   .covers {
     display: flex;
@@ -121,38 +134,30 @@
   .covers :global(.cover + .cover) {
     margin-left: -1.5rem;
   }
-  .text {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 0.1rem;
-    font-size: 0.85rem;
-  }
-  .text strong {
-    font-size: 0.95rem;
-  }
-  .muted {
-    color: var(--muted);
-  }
   .missing {
-    color: var(--accent);
-    font-size: 0.8rem;
+    font: var(--md-body-medium);
+    color: var(--md-primary);
   }
   .flag {
-    font-size: 0.75rem;
-    color: var(--accent);
-    white-space: nowrap;
+    color: var(--md-primary);
   }
   .empty {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
     text-align: center;
-    padding: 3rem 1rem;
+    padding: 64px 32px;
+    color: var(--md-on-surface-variant);
+  }
+  .empty .headline {
+    font: var(--md-title-medium);
+    color: var(--md-on-surface);
+    margin: 8px 0 0;
+  }
+  .empty p {
+    margin: 0;
   }
   .footer {
-    margin-top: 2rem;
-    display: flex;
-    gap: 0.8rem;
-    align-items: center;
-    flex-wrap: wrap;
-    font-size: 0.85rem;
+    margin: 24px 8px 0;
   }
 </style>
