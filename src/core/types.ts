@@ -19,6 +19,8 @@ export interface BookMetadata {
   coverUrl?: string
   description?: string
   seriesHints?: SeriesHint[]
+  /** Identifiant ARK de la notice BnF (sert aussi à trouver sa couverture). */
+  bnfArk?: string
 }
 
 export interface Book extends BookMetadata {

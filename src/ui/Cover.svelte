@@ -1,20 +1,28 @@
 <script lang="ts">
+  import { coverCandidates, isPlaceholder } from '../core/covers'
   import type { Book } from '../core/types'
+  import { rememberCover } from '../db/books'
 
   let { book, size = 'md' }: { book: Book; size?: 'sm' | 'md' | 'lg' } = $props()
-  /** Couvertures à essayer dans l'ordre ; Open Library par ISBN en dernier recours. */
-  const sources = $derived(
-    [
-      book.coverUrl,
-      book.isbn13 && `https://covers.openlibrary.org/b/isbn/${book.isbn13}-M.jpg?default=false`,
-    ].filter((u): u is string => !!u && u !== ''),
-  )
+  const sources = $derived(coverCandidates(book))
   let attempt = $state(0)
   const src = $derived(sources[attempt])
   $effect.pre(() => {
     void sources
     attempt = 0
   })
+
+  function loaded(e: Event) {
+    const img = e.currentTarget as HTMLImageElement
+    if (isPlaceholder(img.naturalWidth, img.naturalHeight)) {
+      attempt++
+      return
+    }
+    // Couverture trouvée par repli : mémorisée sur le livre (et donc synchronisée).
+    if (src && src !== book.coverUrl && !book.coverUrl?.startsWith('data:')) {
+      void rememberCover(book.id, src)
+    }
+  }
 
   const initials = $derived(
     (book.title || '?')
@@ -30,7 +38,7 @@
 
 <div class="cover {size}" style:--hue={hue}>
   {#if src}
-    <img {src} alt="" loading="lazy" decoding="async" onerror={() => attempt++} />
+    <img {src} alt="" loading="lazy" decoding="async" onload={loaded} onerror={() => attempt++} />
   {:else}
     <span>{initials}</span>
   {/if}

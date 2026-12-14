@@ -56,6 +56,8 @@ export function parseBnf(xml: string): BookMetadata | null {
   const first = (tag: string) => fields.get(tag)?.[0]
 
   const meta: BookMetadata = {}
+  const ark = record.getAttribute('id')
+  if (ark?.startsWith('ark:/')) meta.bnfArk = ark
   const hints: SeriesHint[] = []
 
   // 200 : titre. Pour les BD, $a = série, $h = numéro, $i = titre du tome.

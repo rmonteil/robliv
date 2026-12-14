@@ -70,6 +70,18 @@ export async function updateBook(
   })
 }
 
+/** Mémorise une couverture trouvée à l'affichage, sans toucher à une couverture déjà choisie. */
+export async function rememberCover(
+  id: string,
+  url: string,
+  db: RoblivDB = defaultDb,
+): Promise<void> {
+  const current = await db.books.get(id)
+  if (!current || current.coverUrl === url) return
+  // Une couverture existante qui charge n'est jamais remplacée : on n'arrive ici que si elle a échoué.
+  await updateBook(id, { coverUrl: url }, db)
+}
+
 /** Suppression douce : l'enregistrement reste pour propager la suppression à la sync. */
 export async function deleteBook(id: string, db: RoblivDB = defaultDb): Promise<void> {
   await updateBook(id, { deleted: true }, db)
@@ -112,6 +124,7 @@ export async function applyMetadata(
       'coverUrl',
       'description',
       'seriesHints',
+      'bnfArk',
     ] as const
   ).forEach(fill)
   return updateBook(id, changes, db)
