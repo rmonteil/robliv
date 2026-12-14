@@ -141,23 +141,24 @@ Routeur : `src/lib/router.svelte.ts`. Intégration Android : `src/lib/native.sve
 
 Utiliser les composants et classes existants avant d'en créer de nouveaux.
 
-| Besoin                       | À utiliser                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------------ |
-| Icône                        | `<Icon name="…" />` (Material Symbols Rounded, 24 px). Ajouter une icône dans `icons.ts`.  |
-| Barre d'application          | `<TopAppBar title back>` + snippet `actions` (boutons `.icon-button`)                      |
-| Action principale d'un écran | FAB (une seule par écran), ou bouton `.primary`                                            |
-| Boutons                      | `button` (outlined, défaut) · `.primary` (filled) · `.tonal` · `.text` · `.danger`         |
-| Bouton icône                 | `button.icon-button` avec `aria-label` (cible 48 px)                                       |
-| Choix exclusif 2–5 options   | `.segmented` (thème, statut de lecture)                                                    |
-| Filtre                       | `button.chip` (+ `.on` et icône `check` quand actif), en ligne défilante                   |
-| Liste                        | `ul.list` > `a.list-item.ripple` avec `.headline`, `.supporting`, `.trailing`              |
-| Champ                        | `<label class="field"><span>Libellé</span><input /></label>`                               |
-| Recherche                    | Barre en pilule `surface-container-high`, 56 px, dans la TopAppBar (voir `Library.svelte`) |
-| Choix dans une liste courte  | `<Menu>` (tri) ; `select` natif seulement dans un formulaire                               |
-| Confirmation                 | `<Dialog>` : titre en question, actions texte « Annuler » / verbe précis                   |
-| Message bref, annulation     | `showSnackbar({ text, action, onAction })`                                                 |
-| Section de réglages          | `h2.section-title` puis un bloc                                                            |
-| État vide                    | Icône 48 px, titre `title-medium`, phrase d'aide, une action                               |
+| Besoin                       | À utiliser                                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Icône                        | `<Icon name="…" />` (Material Symbols Rounded, 24 px). Ajouter une icône dans `icons.ts`.                           |
+| Barre d'application          | `<TopAppBar title back>` + snippet `actions` (boutons `.icon-button`)                                               |
+| Action principale d'un écran | FAB (une seule par écran), ou bouton `.primary`                                                                     |
+| Boutons                      | `button` (outlined, défaut) · `.primary` (filled) · `.tonal` · `.text` · `.danger`                                  |
+| Bouton icône                 | `button.icon-button` avec `aria-label` (cible 48 px)                                                                |
+| Choix exclusif 2–5 options   | `.segmented` (thème, statut de lecture)                                                                             |
+| Filtre                       | `button.chip` (+ `.on` et icône `check` quand actif), en ligne défilante                                            |
+| Liste                        | `ul.list` > `a.list-item.ripple` avec `.headline`, `.supporting`, `.trailing`                                       |
+| Champ                        | `<label class="field"><span>Libellé</span><input /></label>`                                                        |
+| Recherche                    | Barre en pilule `surface-container-high`, 56 px, dans la TopAppBar (voir `Library.svelte`)                          |
+| Choix dans une liste courte  | `<Menu>` (tri) ; `select` natif seulement dans un formulaire                                                        |
+| Confirmation                 | `<Dialog>` : titre en question, actions texte « Annuler » / verbe précis                                            |
+| Message bref, annulation     | `showSnackbar({ text, action, onAction })`                                                                          |
+| Section de réglages          | `h2.section-title` puis un bloc                                                                                     |
+| État vide                    | Icône 48 px, titre `title-medium`, phrase d'aide, une action                                                        |
+| Sélection multiple           | `Selection` (`lib/selection.svelte.ts`) + `use:longpress` sur l'élément + `<BatchBar>` à la place de la barre d'app |
 
 Règles :
 

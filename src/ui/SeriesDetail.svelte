@@ -9,6 +9,18 @@
   import Cover from './Cover.svelte'
   import Icon from './Icon.svelte'
   import TopAppBar from './TopAppBar.svelte'
+  import BatchBar from './BatchBar.svelte'
+  import { tick as haptic } from '../lib/haptics'
+  import { longpress } from '../lib/longpress'
+  import { Selection } from '../lib/selection.svelte'
+
+  const selection = new Selection()
+  function select(e: MouseEvent, bookId: string) {
+    if (!selection.active) return
+    e.preventDefault()
+    haptic()
+    selection.toggle(bookId)
+  }
 
   let { id }: { id: string } = $props()
   const series = $derived(library.series.find((s) => s.id === id))
@@ -45,7 +57,11 @@
   ]
 </script>
 
-<TopAppBar back title={series?.name ?? ''} />
+{#if selection.active}
+  <BatchBar {selection} all={books.map((b) => b.id)} />
+{:else}
+  <TopAppBar back title={series?.name ?? ''} />
+{/if}
 
 {#if !library.ready}
   <p></p>
@@ -103,9 +119,24 @@
   <ul class="list">
     {#each books as book (book.id)}
       <li>
-        <a class="list-item ripple" href="#/livre/{book.id}">
+        <a
+          class="list-item ripple"
+          class:selected={selection.has(book.id)}
+          href="#/livre/{book.id}"
+          aria-current={selection.has(book.id) ? 'true' : undefined}
+          use:longpress={() => {
+            haptic()
+            selection.toggle(book.id)
+          }}
+          onclick={(e) => select(e, book.id)}
+        >
           <span class="num">{book.seriesNumber ?? '?'}</span>
-          <Cover {book} size="sm" />
+          <span class="thumb">
+            <Cover {book} size="sm" />
+            {#if selection.has(book.id)}<span class="check">
+                <Icon name="check-circle" size={24} />
+              </span>{/if}
+          </span>
           <div class="text">
             <span class="headline">{book.title || book.isbn13}</span>
             <span class="supporting"><BookMeta {book} hideSeries /></span>
@@ -188,5 +219,24 @@
   .grow {
     flex: 1;
     min-width: 0;
+  }
+  .thumb {
+    position: relative;
+    display: block;
+    flex: none;
+  }
+  .check {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--md-shape-full);
+    background: var(--md-surface);
+    color: var(--md-primary);
+  }
+  .selected {
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
   }
 </style>

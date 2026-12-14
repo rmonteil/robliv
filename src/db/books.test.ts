@@ -71,3 +71,18 @@ describe('quickAddIsbn', () => {
     expect(await listBooks(db)).toHaveLength(1)
   })
 })
+
+describe('actions groupées', () => {
+  it('modifie plusieurs livres puis annule', async () => {
+    const { updateBooks, restoreBooks } = await import('./books')
+    const db = new RoblivDB(`t-${Math.random()}`)
+    const a = await addBook({ title: 'A' }, db)
+    const b = await addBook({ title: 'B', status: 'reading' }, db)
+    const before = await updateBooks([a.id, b.id], { status: 'read' }, db)
+    expect((await db.books.toArray()).map((x) => x.status)).toEqual(['read', 'read'])
+    await restoreBooks(before, db)
+    const after = await db.books.toArray()
+    expect(after.map((x) => x.status).sort()).toEqual(['reading', 'to-read'])
+    expect(after.every((x) => x.updatedAt >= before[0].updatedAt)).toBe(true)
+  })
+})
