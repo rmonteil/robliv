@@ -30,6 +30,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Cache des dépendances Gradle : moins d'appels à Maven Central (qui renvoie
+          # parfois 429 Too Many Requests aux runners GitHub).
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle*
+            android/**/gradle-wrapper.properties
       # Le SDK Android est préinstallé sur ubuntu-latest (ANDROID_HOME) ; Gradle télécharge
       # lui-même la plateforme manquante.
 
