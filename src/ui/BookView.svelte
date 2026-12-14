@@ -2,6 +2,7 @@
   import { ME_ID, STATUS_LABELS, type Book, type ReadStatus } from '../core/types'
   import { deleteBook, updateBook } from '../db/books'
   import { autoAssignSeries, confirmSeries, setBookSeries } from '../db/series'
+  import { takeCoverPhoto } from '../lib/coverPhoto'
   import { enrich } from '../lib/enrich'
   import { back } from '../lib/router.svelte'
   import { library, ownerName, seriesOf } from '../lib/store.svelte'
@@ -56,6 +57,17 @@
     showSnackbar(after?.metaState === 'not-found' ? 'Aucune info trouvée en ligne' : 'Fiche à jour')
   }
 
+  async function photo() {
+    try {
+      const cover = await takeCoverPhoto()
+      if (!cover) return
+      await updateBook(id, { coverUrl: cover })
+      showSnackbar('Couverture enregistrée')
+    } catch (e) {
+      showSnackbar(`Photo impossible : ${(e as Error).message}`)
+    }
+  }
+
   async function remove() {
     confirmDelete = false
     const title = book?.title
@@ -81,6 +93,14 @@
     {#if book}
       <button
         class="icon-button"
+        onclick={photo}
+        aria-label="Photographier la couverture"
+        title="Photographier la couverture"
+      >
+        <Icon name="camera" />
+      </button>
+      <button
+        class="icon-button"
         onclick={() => (confirmDelete = true)}
         aria-label="Supprimer"
         title="Supprimer"
@@ -98,7 +118,14 @@
 {:else}
   <article class="page">
     <header>
-      <Cover {book} size="lg" />
+      <button
+        class="cover-button ripple"
+        onclick={photo}
+        aria-label="Photographier la couverture"
+        title="Photographier la couverture"
+      >
+        <Cover {book} size="lg" />
+      </button>
       <div class="head">
         <h1>{book.title || 'Sans titre'}</h1>
         {#if book.subtitle}<p class="subtitle">{book.subtitle}</p>{/if}
@@ -373,5 +400,13 @@
     font: var(--md-body-small);
     color: var(--md-on-surface-variant);
     margin: 0;
+  }
+  .cover-button {
+    padding: 0;
+    border: none;
+    background: none;
+    border-radius: var(--md-shape-xs);
+    min-height: 0;
+    align-self: flex-start;
   }
 </style>
