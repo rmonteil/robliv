@@ -29,6 +29,7 @@ const SCALAR_FIELDS = [
   'pages',
   'language',
   'description',
+  'bnfArk',
 ] as const
 
 /**

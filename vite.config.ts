@@ -36,7 +36,11 @@ export default defineConfig({
             urlPattern: ({ url }) =>
               url.hostname === 'books.google.com' ||
               url.hostname === 'books.googleusercontent.com' ||
-              url.hostname === 'covers.openlibrary.org',
+              url.hostname === 'covers.openlibrary.org' ||
+              url.hostname === 'archive.org' ||
+              url.hostname.endsWith('.archive.org') ||
+              (url.hostname === 'catalogue.bnf.fr' && url.pathname === '/couverture') ||
+              url.hostname === 'products-images.di-static.com',
             handler: 'CacheFirst',
             options: {
               cacheName: 'covers',
