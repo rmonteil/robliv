@@ -99,6 +99,9 @@ export async function lookupIsbn(
     google: value(google),
     openlibrary: value(openlibrary),
   })
+  // Une source en échec (réseau, quota) : pas de cache, pour réessayer la prochaine fois.
+  const anyFailed = [bnf, google, openlibrary].some((r) => r.status === 'rejected')
+  if (anyFailed) return result
   await db.metaCache.put({
     isbn13,
     metadata: result.metadata,

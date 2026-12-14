@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { startUpdateChecks } from './lib/appUpdate.svelte'
-  import { enrichPending } from './lib/enrich'
+  import { enrichPending, repairMetadataOnce } from './lib/enrich'
   import { startNative } from './lib/native.svelte'
   import { go, route, tab } from './lib/router.svelte'
   import { startSync, sync } from './lib/sync.svelte'
@@ -36,7 +36,7 @@
   ]
 
   onMount(() => {
-    void enrichPending()
+    void enrichPending().then(() => (navigator.onLine ? repairMetadataOnce() : undefined))
     startUpdateChecks()
     startSync()
     void startNative()

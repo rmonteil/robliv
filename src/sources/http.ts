@@ -1,13 +1,31 @@
+import { Capacitor, CapacitorHttp } from '@capacitor/core'
+
 /** Accès réseau injectable, pour tester les sources sans réseau. */
-export type FetchText = (url: string) => Promise<{ status: number; text: string }>
+export type FetchText = (
+  url: string,
+  headers?: Record<string, string>,
+) => Promise<{ status: number; text: string }>
 
 /** fetch avec délai maximal (10 s) et une nouvelle tentative en cas d'erreur réseau. */
-export const defaultFetchText: FetchText = async (url) => {
+export const defaultFetchText: FetchText = async (url, headers = {}) => {
+  // Sur Android, appel natif direct : c'est le seul moyen d'envoyer un Referer précis
+  // (fetch, même intercepté par Capacitor, le remplace par l'origine de la WebView).
+  if (Capacitor.isNativePlatform() && Object.keys(headers).length) {
+    const res = await CapacitorHttp.get({
+      url,
+      headers: { Accept: '*/*', ...headers },
+      responseType: 'text',
+      connectTimeout: 10_000,
+      readTimeout: 10_000,
+    })
+    const text = typeof res.data === 'string' ? res.data : JSON.stringify(res.data)
+    return { status: res.status, text }
+  }
   let lastError: unknown
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await fetch(url, {
-        headers: { Accept: '*/*' },
+        headers: { Accept: '*/*', ...headers },
         signal: AbortSignal.timeout(10_000),
       })
       return { status: res.status, text: await res.text() }

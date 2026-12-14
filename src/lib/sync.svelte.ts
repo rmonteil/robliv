@@ -14,8 +14,8 @@ const CONNECTED_KEY = 'robliv.sync.connected'
 const LAST_KEY = 'robliv.sync.last'
 /** Attente après une modification, pour regrouper les ajouts en rafale. */
 const DEBOUNCE = 4000
-/** Relève périodique des changements faits sur un autre appareil. */
-const PERIOD = 5 * 60 * 1000
+/** Relève des changements faits sur un autre appareil, tant que l'app est affichée. */
+const PERIOD = 60 * 1000
 
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'error' | 'needs-auth' | 'offline'
 
