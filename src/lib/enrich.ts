@@ -31,4 +31,25 @@ export async function enrichPending(): Promise<void> {
   await Promise.all([worker(), worker(), worker()])
 }
 
+const REPAIR_KEY = 'repair.meta.v1'
+
+/**
+ * Une fois : relance la recherche des livres sans couverture ou non trouvés, faits quand
+ * Google Books échouait sur Android (clé refusée faute d'en-tête Referer).
+ */
+export async function repairMetadataOnce(): Promise<void> {
+  if (await db.kv.get(REPAIR_KEY)) return
+  const todo = (await db.books.toArray()).filter(
+    (b) =>
+      !b.deleted &&
+      b.isbn13 &&
+      (b.metaState === 'not-found' || (b.metaState === 'found' && !b.coverUrl)),
+  )
+  const worker = async () => {
+    for (let b = todo.shift(); b; b = todo.shift()) await enrich(b, { force: true })
+  }
+  await Promise.all([worker(), worker(), worker()])
+  await db.kv.put({ key: REPAIR_KEY, value: Date.now() })
+}
+
 addEventListener('online', () => void enrichPending())

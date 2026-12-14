@@ -116,15 +116,32 @@ describe('fusion', () => {
 
 describe('lookupIsbn', () => {
   const fake =
-    (calls: string[]): FetchText =>
-    async (url) => {
+    (calls: string[], olStatus = 200, headers: Record<string, string>[] = []): FetchText =>
+    async (url, h) => {
       calls.push(url)
+      if (h) headers.push(h)
       if (url.includes('bnf.fr')) return { status: 200, text: fixture('bnf-asterix.xml') }
       if (url.includes('googleapis')) return { status: 200, text: fixture('google-asterix.json') }
-      return { status: 503, text: '' }
+      return { status: olStatus, text: '{}' }
     }
 
-  it('interroge les sources, tolère une panne et met en cache', async () => {
+  it('envoie le Referer autorisé à Google Books (app Android)', async () => {
+    const db = new RoblivDB(`t-${Math.random()}`)
+    const headers: Record<string, string>[] = []
+    await lookupIsbn('9782012101401', { fetchText: fake([], 200, headers), db })
+    expect(headers).toContainEqual({ Referer: 'https://robliv.robinmonteil.fr/' })
+  })
+
+  it('tolère une panne sans mettre en cache, pour réessayer plus tard', async () => {
+    const db = new RoblivDB(`t-${Math.random()}`)
+    const calls: string[] = []
+    const r = await lookupIsbn('9782012101401', { fetchText: fake(calls, 503), db })
+    expect(r.sources).toEqual(['bnf', 'google'])
+    await lookupIsbn('9782012101401', { fetchText: fake(calls, 503), db })
+    expect(calls).toHaveLength(6)
+  })
+
+  it('interroge les sources et met en cache', async () => {
     const db = new RoblivDB(`t-${Math.random()}`)
     const calls: string[] = []
     const r = await lookupIsbn('9782012101401', { fetchText: fake(calls), db })

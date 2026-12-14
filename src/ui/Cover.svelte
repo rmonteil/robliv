@@ -2,7 +2,19 @@
   import type { Book } from '../core/types'
 
   let { book, size = 'md' }: { book: Book; size?: 'sm' | 'md' | 'lg' } = $props()
-  let failed = $state(false)
+  /** Couvertures à essayer dans l'ordre ; Open Library par ISBN en dernier recours. */
+  const sources = $derived(
+    [
+      book.coverUrl,
+      book.isbn13 && `https://covers.openlibrary.org/b/isbn/${book.isbn13}-M.jpg?default=false`,
+    ].filter((u): u is string => !!u && u !== ''),
+  )
+  let attempt = $state(0)
+  const src = $derived(sources[attempt])
+  $effect.pre(() => {
+    void sources
+    attempt = 0
+  })
 
   const initials = $derived(
     (book.title || '?')
@@ -17,14 +29,8 @@
 </script>
 
 <div class="cover {size}" style:--hue={hue}>
-  {#if book.coverUrl && !failed}
-    <img
-      src={book.coverUrl}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      onerror={() => (failed = true)}
-    />
+  {#if src}
+    <img {src} alt="" loading="lazy" decoding="async" onerror={() => attempt++} />
   {:else}
     <span>{initials}</span>
   {/if}

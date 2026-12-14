@@ -4,6 +4,13 @@ import { defaultFetchText, type FetchText } from './http'
 /** Clé API optionnelle (VITE_GOOGLE_BOOKS_KEY) : sans clé, le quota est partagé et vite épuisé. */
 const KEY = import.meta.env.VITE_GOOGLE_BOOKS_KEY as string | undefined
 
+/**
+ * La clé est restreinte au site robliv.robinmonteil.fr (en-tête Referer). Le navigateur l'envoie
+ * tout seul ; l'app Android passe par la couche HTTP native, qui ne l'envoie pas : on le fixe ici
+ * (le navigateur ignore cet en-tête s'il est fourni par le script).
+ */
+const REFERER = { Referer: 'https://robliv.robinmonteil.fr/' }
+
 export function googleBooksUrl(isbn13: string, key = KEY): string {
   return `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn13}${key ? `&key=${key}` : ''}`
 }
@@ -44,7 +51,7 @@ export async function lookupGoogleBooks(
   isbn13: string,
   fetchText: FetchText = defaultFetchText,
 ): Promise<BookMetadata | null> {
-  const res = await fetchText(googleBooksUrl(isbn13))
+  const res = await fetchText(googleBooksUrl(isbn13), REFERER)
   if (res.status !== 200) throw new Error(`Google Books HTTP ${res.status}`)
   return parseGoogleBooks(res.text)
 }
