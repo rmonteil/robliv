@@ -30,7 +30,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      # Le SDK Android est préinstallé sur ubuntu-latest (ANDROID_HOME) ; Gradle télécharge
+      # lui-même la plateforme manquante.
 
       - run: npm ci
       - run: npm run build
