@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Conditions d’utilisation · Robliv</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f9f9ff;
+        --fg: #191c20;
+        --muted: #44474e;
+        --accent: #3e5f90;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111318;
+          --fg: #e2e2e9;
+          --muted: #c4c6d0;
+          --accent: #a7c8ff;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 4rem;
+      }
+      h1 {
+        font-size: 1.75rem;
+        line-height: 1.25;
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin: 2rem 0 0.5rem;
+      }
+      a {
+        color: var(--accent);
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      hr {
+        border: none;
+        border-top: 1px solid color-mix(in srgb, var(--fg) 15%, transparent);
+        margin: 3rem 0 2rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">← Robliv</a></p>
+      <h1>Conditions d’utilisation</h1>
+      <p class="muted">Dernière mise à jour : 14 décembre 2026</p>
+
+      <h2>Le service</h2>
+      <p>
+        Robliv est une application gratuite pour cataloguer ses livres. Elle est fournie « en l’état
+        », sans garantie d’aucune sorte, notamment de disponibilité ou d’exactitude des informations
+        récupérées auprès de services tiers (BnF, Google Books, Open Library).
+      </p>
+
+      <h2>Vos données</h2>
+      <p>
+        Vous restez seul propriétaire de votre bibliothèque. Elle est stockée sur vos appareils et,
+        si vous l’activez, dans votre Google Drive (voir la
+        <a href="/privacy.html">politique de confidentialité</a>). Pensez à faire des sauvegardes :
+        l’éditeur ne peut pas récupérer des données perdues.
+      </p>
+
+      <h2>Compte Google</h2>
+      <p>
+        La synchronisation utilise votre compte Google, soumis aux
+        <a href="https://policies.google.com/terms">conditions d’utilisation de Google</a>. Vous
+        pouvez la désactiver à tout moment.
+      </p>
+
+      <h2>Usage</h2>
+      <p>
+        Robliv est destiné à un usage personnel. Le code source est disponible sur
+        <a href="https://github.com/rmonteil/robliv">GitHub</a>.
+      </p>
+
+      <h2>Responsabilité</h2>
+      <p>
+        Dans les limites permises par la loi, l’éditeur ne peut être tenu responsable d’une perte de
+        données ou d’un dommage lié à l’utilisation de l’application.
+      </p>
+
+      <h2>Modifications</h2>
+      <p>Ces conditions peuvent évoluer ; la date de mise à jour figure en haut de la page.</p>
+
+      <h2>Contact</h2>
+      <p>
+        <a href="https://github.com/rmonteil/robliv/issues">github.com/rmonteil/robliv/issues</a>
+      </p>
+
+      <hr />
+      <h2 lang="en">Summary (English)</h2>
+      <p lang="en">
+        Robliv is a free personal book catalogue provided “as is”, without warranty. You own your
+        data, stored on your devices and optionally in your own Google Drive. Use of Google sign-in
+        is subject to Google’s Terms of Service. Keep backups; the publisher is not liable for data
+        loss to the extent permitted by law.
+      </p>
+      <hr />
+      <p class="muted">
+        <a href="/privacy.html">Politique de confidentialité</a> ·
+        <a href="/terms.html">Conditions d’utilisation</a> ·
+        <a href="https://github.com/rmonteil/robliv">Code source</a>
+      </p>
+    </main>
+  </body>
+</html>
