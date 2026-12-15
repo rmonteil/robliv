@@ -41,8 +41,9 @@ ordinateur 1440 × 900, en clair et en sombre, avec une bibliothèque réaliste 
 | Cases à cocher du navigateur dans les Réglages.                                                           | Interrupteurs M3.                                                     |
 | Import JSON : erreur JavaScript après l'import.                                                           | Corrigé.                                                              |
 
-Pistes non traitées, à faire plus tard : disposition liste + détail côte à côte sur grand écran (≥ 1200 px),
-où la fiche s'ouvrirait à droite de la liste ; couleurs dynamiques Material You (tirées du fond d'écran) en option
+Ajouté ensuite : disposition liste + détail côte à côte sur grand écran (≥ 1100 px).
+
+Pistes non traitées, à faire plus tard : couleurs dynamiques Material You (tirées du fond d'écran) en option
 dans les réglages ; balayage d'un élément de liste pour changer son statut ; feuille du bas (bottom sheet) pour
 modifier la série d'un livre ; police Google Sans Flex.
 
@@ -136,6 +137,12 @@ courbes `--md-ease` (standard), `--md-ease-decel` (entrée), `--md-ease-accel` (
 - **Écrans enfants** (fiche livre, fiche série, ajout, scanner) : pas de barre de navigation sur téléphone,
   barre d'application avec flèche de retour (`<TopAppBar back title="…">`).
 - **Grand écran (≥ 600 px)** : la barre de navigation devient un rail à gauche ; le contenu est centré, 52 rem max.
+- **Très grand écran (≥ 1100 px)** : disposition « liste-détail » M3 (`App.svelte`, `panes`). La liste reste à
+  gauche et garde sa position ; la fiche s'ouvre à droite dans un volet `surface-container-low` aux coins de 28 px,
+  avec un état vide (« Choisissez un livre… ») quand rien n'est ouvert. Ouvrir une autre fiche depuis la liste
+  **remplace** celle de droite (pas d'empilement dans l'historique) ; l'élément ouvert est surligné dans la liste.
+  Bibliothèque → livre ; Séries → série ; série → livre (la série passe alors à gauche). Pas de transition d'écran
+  dans ce mode. Un nouvel écran de liste/fiche s'y ajoute dans `panes`.
 - **FAB** : étendu (icône + libellé) en haut de liste, réduit à l'icône dès qu'on défile vers le bas, de nouveau
   étendu quand on remonte (il ne doit pas masquer durablement le contenu). Sur grand écran, il est en tête du rail.
 - **DOIT** : chaque écran commence par un `<TopAppBar>` (titre, ou barre de recherche pour les listes principales).

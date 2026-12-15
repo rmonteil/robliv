@@ -25,6 +25,11 @@ const realDepth = () => stack.length - 1 - (stack[0].synthetic ? 1 : 0)
 
 let pendingReplace = false
 
+/** Écran précédent dans la pile (la liste d'où l'on a ouvert une fiche, par exemple). */
+export function previousPath(): string | undefined {
+  return stack.at(-2)?.path
+}
+
 /** Vrai s'il existe un écran où revenir dans l'app (sinon, le retour quitte l'app). */
 export function canGoBack(): boolean {
   return stack.length > 1 || route.path !== '/'
@@ -101,7 +106,9 @@ function show(path: string, direction: 'forward' | 'back' | 'tab', scroll: numbe
     !matchMedia('(prefers-reduced-motion: reduce)').matches &&
     // La caméra native est derrière la WebView : pas d'animation vers ou depuis le scanner.
     path !== '/scanner' &&
-    route.path !== '/scanner'
+    route.path !== '/scanner' &&
+    // Liste et fiche côte à côte : la liste reste en place, seule la fiche change.
+    !document.documentElement.classList.contains('two-pane')
   if (!animate) {
     update()
     // Le contenu peut arriver après coup (bibliothèque en cours de chargement).
