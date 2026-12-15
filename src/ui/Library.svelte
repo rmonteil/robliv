@@ -25,6 +25,8 @@
   import BatchBar from './BatchBar.svelte'
   import { longpress } from '../lib/longpress'
   import { Selection } from '../lib/selection.svelte'
+  import { clearScanSession, scanSession } from '../lib/scanSession.svelte'
+  import type { Book } from '../core/types'
 
   const selection = new Selection()
   /** En mode sélection, un appui sélectionne au lieu d'ouvrir la fiche. */
@@ -51,8 +53,24 @@
       v.series = 'all'
   })
 
+  /** Livres de la dernière session de scan, montrés à part tant que la section est ouverte. */
+  const recent = $derived.by(() => {
+    if (v.query.trim()) return []
+    const byId = new Map(library.books.map((b) => [b.id, b]))
+    return scanSession.ids.map((id) => byId.get(id)).filter((b): b is Book => !!b)
+  })
+  const recentIds = $derived(new Set(recent.map((b) => b.id)))
+  /** Total hors section « Ajoutés à l'instant ». */
+  const total = $derived(library.books.length - recentIds.size)
+
+  function selectRecent() {
+    tick()
+    selection.ids = recent.map((b) => b.id)
+  }
+
   const shown = $derived.by(() => {
     let list = searchBooks(index, library.books, v.query)
+    if (recentIds.size) list = list.filter((b) => !recentIds.has(b.id))
     if (v.status !== 'all') list = list.filter((b) => b.status === v.status)
     if (v.series !== 'all') list = list.filter((b) => matchesSeries(b, v.series))
     if (v.loaned) list = loanedBooks(list)
@@ -97,8 +115,70 @@
   )
 </script>
 
+{#snippet row(book: Book)}
+  {@const series = book.seriesId ? seriesById.get(book.seriesId) : undefined}
+  <li>
+    <a
+      class="list-item ripple"
+      class:selected={selection.has(book.id)}
+      href="#/livre/{book.id}"
+      aria-current={selection.has(book.id) ? 'true' : undefined}
+      use:longpress={() => startSelect(book.id)}
+      onclick={(e) => select(e, book.id)}
+    >
+      <span class="thumb">
+        <Cover {book} size="sm" />
+        {#if selection.has(book.id)}<span class="check">
+            <Icon name="check-circle" size={24} />
+          </span>{/if}
+      </span>
+      <div class="text">
+        {#if series}
+          <!-- Livre d'une série : titre du tome (Tnn) / série / auteurs. -->
+          <span class="headline">{volumeLabel(book)}</span>
+          <span class="series-name">{series.name}</span>
+          <span class="supporting"><BookMeta {book} hideSeries /></span>
+        {:else}
+          <span class="headline">{book.title || book.isbn13 || 'Sans titre'}</span>
+          <span class="supporting"><BookMeta {book} /></span>
+        {/if}
+      </div>
+      <!-- Statut discret : « En cours » mis en avant, « Lu » en simple coche, rien pour « À lire ». -->
+      {#if book.status === 'reading'}
+        <span class="badge-reading">En cours</span>
+      {:else if book.status === 'read'}
+        <span class="trailing-icon" title="Lu" aria-label="Lu">
+          <Icon name="check" size={20} />
+        </span>
+      {/if}
+    </a>
+  </li>
+{/snippet}
+
+{#snippet tile(book: Book)}
+  <li>
+    <a
+      class="ripple"
+      class:selected={selection.has(book.id)}
+      href="#/livre/{book.id}"
+      title={book.title}
+      aria-current={selection.has(book.id) ? 'true' : undefined}
+      use:longpress={() => startSelect(book.id)}
+      onclick={(e) => select(e, book.id)}
+    >
+      <span class="thumb">
+        <Cover {book} />
+        {#if selection.has(book.id)}<span class="check">
+            <Icon name="check-circle" size={24} />
+          </span>{/if}
+      </span>
+      <span class="gtitle">{book.title || book.isbn13}</span>
+    </a>
+  </li>
+{/snippet}
+
 {#if selection.active}
-  <BatchBar {selection} all={shown.map((b) => b.id)} />
+  <BatchBar {selection} all={[...recent, ...shown].map((b) => b.id)} />
 {:else}<TopAppBar>
     <label class="search-bar">
       <Icon name="search" />
@@ -198,76 +278,49 @@
       <a class="button text" href="#/ajouter">Ajouter à la main</a>
     </div>
   {:else}
+    {#if recent.length}
+      <div class="recent" role="region" aria-label="Ajoutés à l’instant">
+        <div class="recent-head">
+          <h2 class="section-title">
+            Ajoutés à l’instant ({recent.length})
+          </h2>
+          <button class="text" onclick={selectRecent}>Sélectionner</button>
+          <button
+            class="icon-button"
+            onclick={() => {
+              tick()
+              selection.clear()
+              clearScanSession()
+            }}
+            aria-label="Fermer la section « Ajoutés à l’instant »"
+            title="Fermer"
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        {#if v.view === 'list'}
+          <ul class="list">
+            {#each recent as book (book.id)}{@render row(book)}{/each}
+          </ul>
+        {:else}
+          <ul class="grid">
+            {#each recent as book (book.id)}{@render tile(book)}{/each}
+          </ul>
+        {/if}
+      </div>
+    {/if}
     <p class="count">
-      {shown.length} livre{shown.length > 1 ? 's' : ''}{shown.length !== library.books.length
-        ? ` sur ${library.books.length}`
+      {shown.length} livre{shown.length > 1 ? 's' : ''}{shown.length !== total
+        ? ` sur ${total}`
         : ''}
     </p>
     {#if v.view === 'list'}
       <ul class="list">
-        {#each shown as book (book.id)}
-          {@const series = book.seriesId ? seriesById.get(book.seriesId) : undefined}
-          <li>
-            <a
-              class="list-item ripple"
-              class:selected={selection.has(book.id)}
-              href="#/livre/{book.id}"
-              aria-current={selection.has(book.id) ? 'true' : undefined}
-              use:longpress={() => startSelect(book.id)}
-              onclick={(e) => select(e, book.id)}
-            >
-              <span class="thumb">
-                <Cover {book} size="sm" />
-                {#if selection.has(book.id)}<span class="check">
-                    <Icon name="check-circle" size={24} />
-                  </span>{/if}
-              </span>
-              <div class="text">
-                {#if series}
-                  <!-- Livre d'une série : titre du tome (Tnn) / série / auteurs. -->
-                  <span class="headline">{volumeLabel(book)}</span>
-                  <span class="series-name">{series.name}</span>
-                  <span class="supporting"><BookMeta {book} hideSeries /></span>
-                {:else}
-                  <span class="headline">{book.title || book.isbn13 || 'Sans titre'}</span>
-                  <span class="supporting"><BookMeta {book} /></span>
-                {/if}
-              </div>
-              <!-- Statut discret : « En cours » mis en avant, « Lu » en simple coche, rien pour « À lire ». -->
-              {#if book.status === 'reading'}
-                <span class="badge-reading">En cours</span>
-              {:else if book.status === 'read'}
-                <span class="trailing-icon" title="Lu" aria-label="Lu">
-                  <Icon name="check" size={20} />
-                </span>
-              {/if}
-            </a>
-          </li>
-        {/each}
+        {#each shown as book (book.id)}{@render row(book)}{/each}
       </ul>
     {:else}
       <ul class="grid">
-        {#each shown as book (book.id)}
-          <li>
-            <a
-              class="ripple"
-              class:selected={selection.has(book.id)}
-              href="#/livre/{book.id}"
-              title={book.title}
-              aria-current={selection.has(book.id) ? 'true' : undefined}
-              use:longpress={() => startSelect(book.id)}
-              onclick={(e) => select(e, book.id)}
-            >
-              <span class="thumb">
-                <Cover {book} />
-                {#if selection.has(book.id)}<span class="check">
-                    <Icon name="check-circle" size={24} />
-                  </span>{/if}
-              </span>
-              <span class="gtitle">{book.title || book.isbn13}</span>
-            </a>
-          </li>
-        {/each}
+        {#each shown as book (book.id)}{@render tile(book)}{/each}
       </ul>
     {/if}
   {/if}
@@ -283,6 +336,28 @@
   }
   .chip {
     flex: none;
+  }
+  /* Section des livres de la dernière session de scan, posée sur un conteneur tonal. */
+  .recent {
+    margin: 8px 12px 4px;
+    padding-bottom: 8px;
+    border-radius: var(--md-shape-lg);
+    background: var(--md-surface-container-low);
+    overflow: hidden;
+  }
+  .recent-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 4px;
+  }
+  .recent-head .section-title {
+    flex: 1;
+    margin: 0;
+    padding: 12px 4px 8px var(--gutter);
+  }
+  .recent-head button.text {
+    min-height: 48px;
   }
   .count {
     font: var(--md-label-medium);
