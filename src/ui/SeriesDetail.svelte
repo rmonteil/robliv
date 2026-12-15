@@ -19,7 +19,8 @@
   import { enrich } from '../lib/enrich'
   import { runChecks, volumeCheck } from '../lib/newVolumes.svelte'
   import { showSnackbar } from '../lib/snackbar.svelte'
-  import type { NewVolume } from '../core/types'
+  import type { Book, NewVolume } from '../core/types'
+  import { seriesView } from '../lib/seriesView.svelte'
 
   const selection = new Selection()
   function select(e: MouseEvent, bookId: string) {
@@ -51,6 +52,21 @@
 
   // Tomes parus trouvés à la BnF (alerte « nouveaux tomes »).
   const fresh = $derived(series ? pendingVolumes(series, library.allBooks) : [])
+  // Tomes manquants (trous dans la suite, ou jusqu'au total connu), intercalés grisés dans la
+  // liste quand on les affiche. Ceux que la BnF signale comme parus restent dans « Parus récemment ».
+  const gaps = $derived.by(() => {
+    const shown = new Set(fresh.map((v) => v.number))
+    return missing.filter((n) => !shown.has(n))
+  })
+  type Row = { book: Book; number?: number } | { book?: undefined; number: number; title?: string }
+  const rows = $derived.by((): Row[] => {
+    const owned: Row[] = books.map((book) => ({ book, number: book.seriesNumber }))
+    if (!seriesView.showMissing || !gaps.length) return owned
+    const titles = new Map((series?.newVolumes ?? []).map((v) => [v.number, v.title]))
+    const holes: Row[] = gaps.map((number) => ({ number, title: titles.get(number) }))
+    return [...owned, ...holes].sort((a, b) => (a.number ?? 999) - (b.number ?? 999))
+  })
+
   async function addVolume(v: NewVolume) {
     if (!v.isbn) return
     const r = await quickAddIsbn(v.isbn, normalizeIsbn, undefined, library.addOwner)
@@ -93,7 +109,28 @@
 {#if selection.active}
   <BatchBar {selection} all={books.map((b) => b.id)} />
 {:else}
-  <TopAppBar back title={series?.name ?? ''} />
+  <TopAppBar back title={series?.name ?? ''}>
+    {#snippet actions()}
+      {#if gaps.length}
+        <button
+          class="icon-button"
+          aria-pressed={seriesView.showMissing}
+          aria-label={seriesView.showMissing
+            ? 'Cacher les tomes manquants'
+            : 'Afficher les tomes manquants'}
+          title={seriesView.showMissing
+            ? 'Cacher les tomes manquants'
+            : 'Afficher les tomes manquants'}
+          onclick={() => {
+            haptic()
+            seriesView.showMissing = !seriesView.showMissing
+          }}
+        >
+          <Icon name={seriesView.showMissing ? 'visibility' : 'visibility-off'} />
+        </button>
+      {/if}
+    {/snippet}
+  </TopAppBar>
 {/if}
 
 {#if !library.ready}
@@ -150,33 +187,45 @@
   </section>
 
   <ul class="list">
-    {#each books as book (book.id)}
-      <li>
-        <a
-          class="list-item ripple"
-          class:selected={selection.has(book.id)}
-          href="#/livre/{book.id}"
-          aria-current={selection.has(book.id) ? 'true' : undefined}
-          use:longpress={() => {
-            haptic()
-            selection.toggle(book.id)
-          }}
-          onclick={(e) => select(e, book.id)}
-        >
-          <span class="num">{book.seriesNumber ?? '?'}</span>
-          <span class="thumb">
-            <Cover {book} size="sm" />
-            {#if selection.has(book.id)}<span class="check">
-                <Icon name="check-circle" size={24} />
-              </span>{/if}
-          </span>
+    {#each rows as row (row.book?.id ?? `manque-${row.number}`)}
+      {#if !row.book}
+        <li class="list-item missing-item" aria-label="Tome {row.number} manquant">
+          <span class="num">{row.number}</span>
+          <span class="thumb"><span class="slot"></span></span>
           <div class="text">
-            <span class="headline">{book.title || book.isbn13}</span>
-            <span class="supporting"><BookMeta {book} hideSeries /></span>
+            <span class="headline">{row.title ?? `Tome ${row.number}`}</span>
+            <span class="supporting">Manquant</span>
           </div>
-          {#if book.seriesToConfirm}<span class="trailing flag">À confirmer</span>{/if}
-        </a>
-      </li>
+        </li>
+      {:else}
+        {@const book = row.book}
+        <li>
+          <a
+            class="list-item ripple"
+            class:selected={selection.has(book.id)}
+            href="#/livre/{book.id}"
+            aria-current={selection.has(book.id) ? 'true' : undefined}
+            use:longpress={() => {
+              haptic()
+              selection.toggle(book.id)
+            }}
+            onclick={(e) => select(e, book.id)}
+          >
+            <span class="num">{book.seriesNumber ?? '?'}</span>
+            <span class="thumb">
+              <Cover {book} size="sm" />
+              {#if selection.has(book.id)}<span class="check">
+                  <Icon name="check-circle" size={24} />
+                </span>{/if}
+            </span>
+            <div class="text">
+              <span class="headline">{book.title || book.isbn13}</span>
+              <span class="supporting"><BookMeta {book} hideSeries /></span>
+            </div>
+            {#if book.seriesToConfirm}<span class="trailing flag">À confirmer</span>{/if}
+          </a>
+        </li>
+      {/if}
     {/each}
   </ul>
 
@@ -275,6 +324,17 @@
   }
   .list-item {
     min-height: 80px;
+  }
+  /* Tome manquant : même ligne qu'un tome possédé, en retrait (grisé), sans action. */
+  .missing-item > * {
+    opacity: 0.5;
+  }
+  .slot {
+    display: block;
+    width: 48px;
+    aspect-ratio: 2 / 3;
+    border: 1px dashed var(--md-outline);
+    border-radius: var(--md-shape-xs);
   }
   .flag {
     color: var(--md-primary);

@@ -15,6 +15,7 @@
   import Icon from './Icon.svelte'
   import TopAppBar from './TopAppBar.svelte'
   import { THEMES } from './settings/AppearanceSettings.svelte'
+  import { getShowMissingDefault } from '../lib/seriesView.svelte'
   import { ENTRIES, GROUPS, groupTitle, type GroupId } from './settings/catalog'
   import { SYNC_STATUS } from './settings/SyncSettings.svelte'
 
@@ -30,7 +31,7 @@
     ].filter(Boolean)
     const n = library.allBooks.length
     return {
-      apparence: `Thème : ${THEMES.find((t) => t.value === getTheme())?.label ?? ''}`,
+      apparence: `Thème : ${THEMES.find((t) => t.value === getTheme())?.label ?? ''} · tomes manquants ${getShowMissingDefault() ? 'affichés' : 'cachés'}`,
       proprietaires:
         library.owners.length > 1
           ? `Affichés par défaut : ${library.owners

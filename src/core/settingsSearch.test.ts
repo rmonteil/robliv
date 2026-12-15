@@ -33,4 +33,12 @@ describe('searchSettings', () => {
   it('requête vide : aucun résultat', () => {
     expect(searchSettings(entries, '  ')).toEqual([])
   })
+  it('le catalogue des Réglages trouve le réglage des tomes manquants', async () => {
+    const { ENTRIES, groupTitle } = await import('../ui/settings/catalog')
+    for (const q of ['manquants', 'tomes manquants', 'série grisés', 'cacher tomes']) {
+      expect(searchSettings(ENTRIES, q, groupTitle).map((e) => e.label)).toContain(
+        'Afficher les tomes manquants',
+      )
+    }
+  })
 })
