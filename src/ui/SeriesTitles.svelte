@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { guessPreset, planTitles, TITLE_PRESETS } from '../core/seriesTitles'
+  import { DEFAULT_PATTERN, planTitles, TITLE_PRESETS } from '../core/seriesTitles'
   import type { Book, Series } from '../core/types'
   import { renameBooks, restoreBooks } from '../db/books'
   import { tick as haptic } from '../lib/haptics'
@@ -16,8 +16,7 @@
 
   $effect(() => onBack(onclose))
 
-  // svelte-ignore state_referenced_locally
-  let pattern = $state(guessPreset(books, series.name))
+  let pattern = $state(DEFAULT_PATTERN)
   /** Titres retouchés à la main, par livre ; effacés quand le modèle change. */
   let edits = $state<Record<string, string>>({})
 
@@ -30,12 +29,6 @@
     }),
   )
   const changes = $derived(rows.filter((r) => r.to !== r.book.title))
-
-  // Le modèle choisi d'office peut être hors de l'écran dans la rangée de puces.
-  let chips: HTMLDivElement
-  $effect(() => {
-    chips.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  })
 
   function choose(p: string) {
     haptic()
@@ -62,7 +55,7 @@
 </TopAppBar>
 
 <section class="page">
-  <div class="chips" bind:this={chips} role="group" aria-label="Modèles">
+  <div class="chips" role="group" aria-label="Modèles">
     {#each TITLE_PRESETS as p (p.pattern)}
       <button
         class="chip"

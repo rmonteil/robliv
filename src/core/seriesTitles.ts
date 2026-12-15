@@ -15,11 +15,14 @@ export interface TitlePreset {
   label: string
 }
 
+/** Modèle proposé à l'ouverture : le titre du tome seul (choix de Robin). */
+export const DEFAULT_PATTERN = '{titre}'
+
 export const TITLE_PRESETS: TitlePreset[] = [
+  { pattern: '{titre}', label: 'Titre seul' },
   { pattern: '{série} - Tome {nn} : {titre}', label: 'Série - Tome 01 : Titre' },
   { pattern: '{série} {n} - {titre}', label: 'Série 1 - Titre' },
   { pattern: '{série} T{nn} - {titre}', label: 'Série T01 - Titre' },
-  { pattern: '{titre}', label: 'Titre seul' },
 ]
 
 const WORD = /[\p{L}\p{N}]/u
@@ -156,25 +159,4 @@ export function planTitles(
       title: volumeTitle(b, seriesName),
     }),
   }))
-}
-
-/** Comparaison lâche : « Tome 01: X » et « Tome 01 : X » suivent le même modèle. */
-function loose(s: string): string {
-  return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
-}
-
-/** Le modèle prédéfini que la plupart des titres suivent déjà (le premier à défaut). */
-export function guessPreset(books: TitledBook[], seriesName: string): string {
-  let best = TITLE_PRESETS[0].pattern
-  let bestCount = 0
-  for (const { pattern } of TITLE_PRESETS) {
-    const count = planTitles(books, seriesName, pattern).filter(
-      (c) => c.to !== null && loose(c.to) === loose(c.from),
-    ).length
-    if (count > bestCount) {
-      best = pattern
-      bestCount = count
-    }
-  }
-  return best
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { guessPreset, planTitles, renderTitle, volumeTitle } from './seriesTitles'
+import { planTitles, renderTitle, volumeTitle } from './seriesTitles'
 
 const PICSOU = 'La Grande épopée de Picsou'
 const picsou = [
@@ -90,7 +90,7 @@ describe('renderTitle', () => {
   })
 })
 
-describe('planTitles / guessPreset', () => {
+describe('planTitles', () => {
   it('harmonise la série de la capture', () => {
     const plan = planTitles(picsou, PICSOU, '{série} - Tome {nn} : {titre}')
     expect(plan.map((c) => c.to)).toEqual([
@@ -99,16 +99,5 @@ describe('planTitles / guessPreset', () => {
       'La Grande épopée de Picsou - Tome 03 : Le Fils du soleil et autres histoires',
       'La Grande épopée de Picsou - Tome 04 : La Trésor sous cloche et autres histoires',
     ])
-  })
-
-  it('devine le modèle déjà suivi', () => {
-    const books = [
-      { id: '1', seriesNumber: 1, title: 'Blake 1 - Le Secret' },
-      { id: '2', seriesNumber: 2, title: 'Blake 2 - La Marque' },
-      { id: '3', seriesNumber: 3, title: 'Le Piège' },
-    ]
-    expect(guessPreset(books, 'Blake')).toBe('{série} {n} - {titre}')
-    expect(guessPreset(picsou, PICSOU)).toBe('{série} - Tome {nn} : {titre}')
-    expect(guessPreset([], 'Blake')).toBe('{série} - Tome {nn} : {titre}')
   })
 })
