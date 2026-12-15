@@ -35,6 +35,16 @@
     { path: '/reglages', label: 'Réglages', icon: 'settings', on: ['settings'] },
   ]
 
+  /** FAB étendu en haut de liste, réduit à son icône quand on défile vers le bas (comme Gmail). */
+  let fabSmall = $state(false)
+  let lastY = 0
+  function onScroll() {
+    const y = scrollY
+    if (Math.abs(y - lastY) < 8) return
+    fabSmall = y > 56 && y > lastY
+    lastY = y
+  }
+
   onMount(() => {
     void enrichPending().then(() => (navigator.onLine ? repairMetadataOnce() : undefined))
     startUpdateChecks()
@@ -42,6 +52,8 @@
     void startNative()
   })
 </script>
+
+<svelte:window onscroll={onScroll} />
 
 <div class="shell" class:top-level={topLevel} class:scanning={section === 'scan'}>
   <nav class="nav" aria-label="Navigation principale">
@@ -88,9 +100,14 @@
   </div>
 
   {#if showFab}
-    <button class="fab" onclick={() => go('/scanner')} aria-label="Scanner des livres">
+    <button
+      class="fab"
+      class:small={fabSmall}
+      onclick={() => go('/scanner')}
+      aria-label="Scanner des livres"
+    >
       <Icon name="scan" />
-      <span>Scanner</span>
+      <span class="fab-label">Scanner</span>
     </button>
   {/if}
   <Snackbar />
@@ -188,6 +205,27 @@
   .fab :global(.icon) {
     margin: 0;
   }
+  .fab {
+    transition:
+      padding var(--md-dur-medium) var(--md-ease),
+      gap var(--md-dur-medium) var(--md-ease);
+  }
+  .fab-label {
+    display: inline-block;
+    max-width: 8em;
+    overflow: hidden;
+    transition:
+      max-width var(--md-dur-medium) var(--md-ease),
+      opacity var(--md-dur-short) linear;
+  }
+  .fab.small {
+    padding: 0 16px;
+    gap: 0;
+  }
+  .fab.small .fab-label {
+    max-width: 0;
+    opacity: 0;
+  }
 
   .scanning .nav,
   .scanning .fab {
@@ -225,9 +263,24 @@
       margin-left: auto;
       margin-right: auto;
     }
-    .fab {
-      bottom: calc(var(--inset-bottom) + 24px);
-      right: calc(24px + var(--inset-right));
+    /* Tablette et ordinateur : le FAB se place en tête du rail, sous forme d'icône. */
+    .fab,
+    .fab.small {
+      top: calc(var(--inset-top) + 16px);
+      bottom: auto;
+      left: calc(var(--inset-left) + 12px);
+      right: auto;
+      width: 56px;
+      padding: 0;
+      gap: 0;
+      box-shadow: none;
+    }
+    .fab .fab-label {
+      max-width: 0;
+      opacity: 0;
+    }
+    .nav {
+      z-index: 8;
     }
   }
 </style>

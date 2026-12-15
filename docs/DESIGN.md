@@ -119,6 +119,8 @@ courbes `--md-ease` (standard), `--md-ease-decel` (entrée), `--md-ease-accel` (
 - **Écrans enfants** (fiche livre, fiche série, ajout, scanner) : pas de barre de navigation sur téléphone,
   barre d'application avec flèche de retour (`<TopAppBar back title="…">`).
 - **Grand écran (≥ 600 px)** : la barre de navigation devient un rail à gauche ; le contenu est centré, 52 rem max.
+- **FAB** : étendu (icône + libellé) en haut de liste, réduit à l'icône dès qu'on défile vers le bas, de nouveau
+  étendu quand on remonte (il ne doit pas masquer durablement le contenu). Sur grand écran, il est en tête du rail.
 - **DOIT** : chaque écran commence par un `<TopAppBar>` (titre, ou barre de recherche pour les listes principales).
 - **DOIT** : jamais de lien « ← Retour » dans le contenu ; le retour passe par la barre d'app et le geste système.
 
@@ -151,6 +153,7 @@ Utiliser les composants et classes existants avant d'en créer de nouveaux.
 | Choix exclusif 2–5 options   | `.segmented` (thème, statut de lecture)                                                                             |
 | Filtre                       | `button.chip` (+ `.on` et icône `check` quand actif), en ligne défilante                                            |
 | Liste                        | `ul.list` > `a.list-item.ripple` avec `.headline`, `.supporting`, `.trailing`                                       |
+| Réglage oui/non              | `<input type="checkbox" role="switch" class="switch">` en fin de ligne, jamais une case à cocher du navigateur      |
 | Champ                        | `<label class="field"><span>Libellé</span><input /></label>`                                                        |
 | Recherche                    | Barre en pilule `surface-container-high`, 56 px, dans la TopAppBar (voir `Library.svelte`)                          |
 | Choix dans une liste courte  | `<Menu>` (tri) ; `select` natif seulement dans un formulaire                                                        |
@@ -173,6 +176,11 @@ Règles :
 - Une suppression se confirme par un dialogue ; une action facilement réversible ne demande pas de
   confirmation mais propose « Annuler » dans une snackbar.
 - Préférer l'enregistrement automatique (`onchange`) à un bouton « Enregistrer » sur les fiches.
+- **Listes de livres** : titre sur 2 lignes au plus (jamais tronqué à 1 ligne sur téléphone), vignette de 48 px de
+  large, élément de 88 px. En fin de ligne, seulement ce qui aide à agir : pastille « En cours », coche pour « Lu »,
+  rien pour « À lire ». Pas de texte de statut répété sur chaque ligne.
+- **Couverture absente** : afficher le titre (et l'auteur) sur une couverture teintée, pas des initiales, sauf en
+  vignette (`sm`) où il n'y a pas la place.
 
 ## 7. Spécificités Android
 

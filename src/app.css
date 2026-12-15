@@ -616,3 +616,52 @@ textarea:focus {
     transition-duration: 0s !important;
   }
 }
+
+/* ---------- Interrupteur M3 : <input type="checkbox" role="switch" class="switch"> ---------- */
+
+.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 52px;
+  height: 32px;
+  margin: 8px 0;
+  border-radius: var(--md-shape-full);
+  border: 2px solid var(--md-outline);
+  background: var(--md-surface-container-highest);
+  cursor: pointer;
+  transition: background-color var(--md-dur-short) linear;
+}
+
+.switch::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--md-outline);
+  transform: translateY(-50%);
+  transition:
+    left var(--md-dur-medium) var(--md-ease),
+    width var(--md-dur-short) var(--md-ease),
+    height var(--md-dur-short) var(--md-ease);
+}
+
+.switch:checked {
+  border-color: var(--md-primary);
+  background: var(--md-primary);
+}
+
+.switch:checked::before {
+  left: 22px;
+  width: 24px;
+  height: 24px;
+  background: var(--md-on-primary);
+}
+
+.switch:active::before {
+  width: 28px;
+  height: 28px;
+}
