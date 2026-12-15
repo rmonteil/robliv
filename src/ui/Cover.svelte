@@ -36,11 +36,15 @@
   )
 </script>
 
-<div class="cover {size}" style:--hue={hue}>
+<div class="cover {size}" class:ph={!src} style:--hue={hue}>
   {#if src}
     <img {src} alt="" loading="lazy" decoding="async" onload={loaded} onerror={() => attempt++} />
-  {:else}
+  {:else if size === 'sm'}
     <span>{initials}</span>
+  {:else}
+    <!-- Sans image : une couverture sobre avec le titre, plus lisible que des initiales. -->
+    <span class="ph-title">{book.title || book.isbn13 || 'Sans titre'}</span>
+    {#if book.authors[0]}<span class="ph-author">{book.authors[0]}</span>{/if}
   {/if}
 </div>
 
@@ -48,7 +52,7 @@
   .cover {
     flex: none;
     aspect-ratio: 2 / 3;
-    border-radius: 4px;
+    border-radius: var(--md-shape-xs);
     overflow: hidden;
     display: grid;
     place-items: center;
@@ -59,16 +63,35 @@
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
   }
   .sm {
-    width: 2.6rem;
-    font-size: 0.75rem;
+    width: 48px;
+    font: var(--md-label-medium);
   }
   .md {
     width: 100%;
-    font-size: 1.4rem;
   }
   .lg {
     width: 8rem;
-    font-size: 2rem;
+  }
+  .md.ph,
+  .lg.ph {
+    place-items: start;
+    align-content: space-between;
+    padding: 12% 10%;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .ph-title {
+    font: var(--md-title-small);
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ph-author {
+    font: var(--md-label-small);
+    opacity: 0.8;
   }
   img {
     width: 100%;

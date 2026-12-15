@@ -225,9 +225,14 @@
                 <span class="headline">{book.title || book.isbn13 || 'Sans titre'}</span>
                 <span class="supporting"><BookMeta {book} /></span>
               </div>
-              <span class="trailing" class:reading={book.status === 'reading'}>
-                {STATUS_LABELS[book.status]}
-              </span>
+              <!-- Statut discret : « En cours » mis en avant, « Lu » en simple coche, rien pour « À lire ». -->
+              {#if book.status === 'reading'}
+                <span class="badge-reading">En cours</span>
+              {:else if book.status === 'read'}
+                <span class="trailing-icon" title="Lu" aria-label="Lu">
+                  <Icon name="check" size={20} />
+                </span>
+              {/if}
             </a>
           </li>
         {/each}
@@ -305,13 +310,32 @@
   }
   .list li {
     content-visibility: auto;
-    contain-intrinsic-size: auto 80px;
+    contain-intrinsic-size: auto 88px;
   }
   .list-item {
-    min-height: 80px;
+    min-height: 88px;
+    padding-top: 12px;
+    padding-bottom: 12px;
   }
-  .trailing.reading {
-    color: var(--md-primary);
+  .list .headline {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .badge-reading {
+    flex: none;
+    font: var(--md-label-small);
+    padding: 2px 8px;
+    border-radius: var(--md-shape-full);
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+  }
+  .trailing-icon {
+    flex: none;
+    display: grid;
+    color: var(--md-on-surface-variant);
   }
   .grid {
     list-style: none;

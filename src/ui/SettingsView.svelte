@@ -174,7 +174,9 @@
   }
 
   async function doImport(e: Event) {
-    const file = (e.currentTarget as HTMLInputElement).files?.[0]
+    // currentTarget n'existe plus après un await : on garde le champ.
+    const input = e.currentTarget as HTMLInputElement
+    const file = input.files?.[0]
     if (!file) return
     try {
       const r = await importLibrary(await file.text())
@@ -184,7 +186,7 @@
     } catch (err) {
       showSnackbar((err as Error).message)
     }
-    ;(e.currentTarget as HTMLInputElement).value = ''
+    input.value = ''
   }
 </script>
 
@@ -220,12 +222,9 @@
     {#each library.owners as o (o.id)}
       {@const shown = library.visibleOwners.includes(o.id)}
       <li>
-        <label class="list-item ripple">
-          <input
-            type="checkbox"
-            checked={shown}
-            onchange={(e) => toggleVisible(o.id, e.currentTarget.checked)}
-          />
+        <!-- Appui sur la ligne : modifier ; interrupteur : afficher ou masquer ses livres ici. -->
+        <button class="list-item" onclick={() => openOwner(o)} aria-label="Modifier {o.name}">
+          <Icon name="person" />
           <span class="text">
             <span class="headline">{o.name}</span>
             <span class="supporting">
@@ -234,15 +233,15 @@
                 : ''}
             </span>
           </span>
-        </label>
-        <button
-          class="icon-button"
-          aria-label="Modifier {o.name}"
-          title="Modifier"
-          onclick={() => openOwner(o)}
-        >
-          <Icon name="edit" />
         </button>
+        <input
+          class="switch"
+          type="checkbox"
+          role="switch"
+          aria-label="Afficher les livres de {o.name}"
+          checked={shown}
+          onchange={(e) => toggleVisible(o.id, e.currentTarget.checked)}
+        />
       </li>
     {/each}
   </ul>
@@ -496,12 +495,13 @@
     align-items: center;
     padding-right: 4px;
   }
-  .owners input[type='checkbox'] {
-    width: 18px;
-    height: 18px;
-    margin: 0 4px;
-    accent-color: var(--md-primary);
-    flex: none;
+  .owners li {
+    padding-right: var(--gutter);
+  }
+  .owners .list-item {
+    flex: 1;
+    min-width: 0;
+    color: var(--md-on-surface-variant);
   }
   h2 + .block {
     margin-bottom: 8px;
