@@ -98,7 +98,7 @@
 
   onMount(() => {
     void enrichPending().then(() => (navigator.onLine ? repairMetadataOnce() : undefined))
-    startUpdateChecks()
+    void startUpdateChecks()
     startSync()
     startLoanReminders()
     startNewVolumeChecks()

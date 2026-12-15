@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isNewer, parseRemoteVersion } from './appVersion'
+import { isNewer, isStaleBundle, parseRemoteVersion } from './appVersion'
 
 describe('mise à jour Android', () => {
   it('lit le fichier de version publié', () => {
@@ -20,5 +20,14 @@ describe('mise à jour Android', () => {
     // Build local (développement) : pas d'alerte.
     expect(isNewer(v, 0)).toBe(false)
     expect(isNewer(null, 5)).toBe(false)
+  })
+
+  it("repère le code web resté d'une version précédente", () => {
+    expect(isStaleBundle(12, 13)).toBe(true)
+    expect(isStaleBundle(13, 13)).toBe(false)
+    // Développement (pas de build compilé) ou versionCode illisible : on ne touche à rien.
+    expect(isStaleBundle(0, 13)).toBe(false)
+    expect(isStaleBundle(12, 0)).toBe(false)
+    expect(isStaleBundle(12, NaN)).toBe(false)
   })
 })
