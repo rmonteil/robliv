@@ -16,6 +16,8 @@
   import Cover from './Cover.svelte'
   import Dialog from './Dialog.svelte'
   import Icon from './Icon.svelte'
+  import Menu from './Menu.svelte'
+  import { onBack } from '../lib/native.svelte'
   import TopAppBar from './TopAppBar.svelte'
 
   let { id }: { id: string } = $props()
@@ -25,6 +27,23 @@
   let seriesName = $state('')
   let seriesNumber = $state('')
   let confirmDelete = $state(false)
+
+  /**
+   * Fiche en lecture par défaut (seules les infos connues sont affichées) ;
+   * « Modifier » ouvre les champs. Le retour Android referme le mode Modifier.
+   */
+  let editing = $state(false)
+  $effect(() => {
+    if (!editing) return
+    return onBack(() => (editing = false))
+  })
+  let descOpen = $state(false)
+
+  function onMore(v: string) {
+    if (v === 'photo') void photo()
+    else if (v === 'web') void refresh()
+    else if (v === 'delete') confirmDelete = true
+  }
 
   function startEditSeries() {
     seriesName = series?.name ?? ''
@@ -100,36 +119,30 @@
   }
 </script>
 
-<TopAppBar back>
+<TopAppBar back title={editing ? 'Modifier le livre' : ''}>
   {#snippet actions()}
-    {#if book?.isbn13}
+    {#if book && editing}
+      <button class="text done" onclick={() => (editing = false)}>Terminé</button>
+    {:else if book}
       <button
         class="icon-button"
-        onclick={refresh}
-        disabled={refreshing}
-        aria-label="Compléter depuis internet"
-        title="Compléter depuis internet"
+        onclick={() => (editing = true)}
+        aria-label="Modifier"
+        title="Modifier"
       >
-        <Icon name="web" />
+        <Icon name="edit" />
       </button>
-    {/if}
-    {#if book}
-      <button
-        class="icon-button"
-        onclick={photo}
-        aria-label="Photographier la couverture"
-        title="Photographier la couverture"
-      >
-        <Icon name="camera" />
-      </button>
-      <button
-        class="icon-button"
-        onclick={() => (confirmDelete = true)}
-        aria-label="Supprimer"
-        title="Supprimer"
-      >
-        <Icon name="delete" />
-      </button>
+      <Menu
+        label="Plus d’actions"
+        items={[
+          { value: 'photo', label: 'Photographier la couverture' },
+          ...(book.isbn13 && !refreshing
+            ? [{ value: 'web', label: 'Compléter depuis internet' }]
+            : []),
+          { value: 'delete', label: 'Supprimer' },
+        ]}
+        onselect={onMore}
+      />
     {/if}
   {/snippet}
 </TopAppBar>
@@ -138,130 +151,8 @@
   <p></p>
 {:else if !book}
   <p class="page supporting-text">Ce livre n’existe plus.</p>
-{:else}
-  <article class="page">
-    <header>
-      <button
-        class="cover-button ripple"
-        onclick={photo}
-        aria-label="Photographier la couverture"
-        title="Photographier la couverture"
-      >
-        <Cover {book} size="lg" />
-      </button>
-      <div class="head">
-        <h1>{book.title || 'Sans titre'}</h1>
-        {#if book.subtitle}<p class="subtitle">{book.subtitle}</p>{/if}
-        <p class="meta"><BookMeta {book} /></p>
-        <div class="rating" role="group" aria-label="Note">
-          {#each [1, 2, 3, 4, 5] as n (n)}
-            <button
-              class="icon-button"
-              class:on={(book.rating ?? 0) >= n}
-              aria-label="{n} sur 5"
-              aria-pressed={(book.rating ?? 0) >= n}
-              onclick={() => {
-                tick()
-                save({ rating: book.rating === n ? undefined : n })
-              }}
-            >
-              <Icon name={(book.rating ?? 0) >= n ? 'star-fill' : 'star'} />
-            </button>
-          {/each}
-        </div>
-      </div>
-    </header>
-
-    <div class="segmented status" role="radiogroup" aria-label="Statut de lecture">
-      {#each Object.entries(STATUS_LABELS) as [key, label] (key)}
-        <button
-          role="radio"
-          aria-checked={book.status === key}
-          class:on={book.status === key}
-          onclick={() => {
-            tick()
-            save({ status: key as ReadStatus })
-          }}
-        >
-          {#if book.status === key}<Icon name="check" size={18} />{/if}
-          {label}
-        </button>
-      {/each}
-    </div>
-
-    <div class="series">
-      {#if editSeries}
-        <form onsubmit={saveSeries}>
-          <label class="field grow">
-            <span>Série (vide = aucune)</span>
-            <input bind:value={seriesName} list="series-names" />
-          </label>
-          <label class="field number">
-            <span>Tome</span>
-            <input bind:value={seriesNumber} inputmode="decimal" />
-          </label>
-          <div class="form-actions">
-            <button type="button" class="text" onclick={() => (editSeries = false)}>
-              Annuler
-            </button>
-            <button class="primary" type="submit">Enregistrer</button>
-          </div>
-          <datalist id="series-names">
-            {#each library.series as s (s.id)}<option value={s.name}></option>{/each}
-          </datalist>
-        </form>
-      {:else if series}
-        <a class="list-item ripple" href="#/serie/{series.id}">
-          <Icon name="series" />
-          <span class="text">
-            <span class="headline">{series.name}</span>
-            <span class="supporting">
-              {book.seriesNumber !== undefined ? `Tome ${book.seriesNumber}` : 'Tome inconnu'}
-              {#if book.seriesToConfirm}· détectée automatiquement{/if}
-            </span>
-          </span>
-          <Icon name="chevron" />
-        </a>
-        <div class="series-actions">
-          {#if book.seriesToConfirm}
-            <button class="tonal" onclick={() => confirmSeries(id)}>
-              <Icon name="check" size={18} />Confirmer
-            </button>
-          {/if}
-          <button class="text" onclick={startEditSeries}>Modifier la série</button>
-        </div>
-      {:else}
-        <button class="text add-series" onclick={startEditSeries}>
-          <Icon name="add" size={18} />Ajouter à une série
-        </button>
-      {/if}
-    </div>
-
-    <div class="loan">
-      {#if book.loan}
-        {@const late = isOverdue(book.loan)}
-        <div class="list-item">
-          <Icon name="loan" />
-          <span class="text">
-            <span class="headline">Prêté à {book.loan.to}</span>
-            <span class="supporting" class:late>{loanDetail(book.loan)}</span>
-          </span>
-        </div>
-        <div class="series-actions">
-          <button class="tonal" onclick={returned}>
-            <Icon name="check" size={18} />Rendu
-          </button>
-          <button class="text" onclick={() => (loanDialog = true)}>Modifier le prêt</button>
-        </div>
-      {:else}
-        <button class="text add-series" onclick={() => (loanDialog = true)}>
-          <Icon name="loan" size={18} />Prêter…
-        </button>
-      {/if}
-    </div>
-
-    {#if book.description}<p class="description">{book.description}</p>{/if}
-
+{:else if editing}
+  <article class="page edit">
     <div class="fields">
       <label class="field wide">
         <span>Titre</span>
@@ -278,7 +169,7 @@
         <input value={book.subtitle ?? ''} onchange={text('subtitle')} />
       </label>
       <label class="field wide">
-        <span>Auteurs</span>
+        <span>Auteurs, séparés par des virgules</span>
         <input
           value={book.authors.join(', ')}
           onchange={(e) =>
@@ -331,7 +222,7 @@
           </select>
         </label>
       {/if}
-      <label class="field">
+      <label class="field wide">
         <span>Où</span>
         <input
           value={book.location ?? ''}
@@ -346,15 +237,203 @@
       </label>
       <label class="field wide">
         <span>Notes</span>
-        <textarea rows="3" value={book.notes ?? ''} onchange={text('notes')}></textarea>
+        <textarea rows="4" value={book.notes ?? ''} onchange={text('notes')}></textarea>
       </label>
     </div>
+    <p class="hint supporting-text">Les modifications sont enregistrées au fur et à mesure.</p>
+  </article>
+{:else}
+  <article class="page">
+    <header>
+      <button
+        class="cover-button ripple"
+        onclick={photo}
+        aria-label="Photographier la couverture"
+        title="Photographier la couverture"
+      >
+        <Cover {book} size="lg" />
+      </button>
+      <div class="head">
+        <h1>{book.title || 'Sans titre'}</h1>
+        {#if book.subtitle}<p class="subtitle">{book.subtitle}</p>{/if}
+        <p class="meta"><BookMeta {book} /></p>
+        <div class="rating" role="group" aria-label="Note">
+          {#each [1, 2, 3, 4, 5] as n (n)}
+            <button
+              class="icon-button"
+              class:on={(book.rating ?? 0) >= n}
+              aria-label="{n} sur 5"
+              aria-pressed={(book.rating ?? 0) >= n}
+              onclick={() => {
+                tick()
+                save({ rating: book.rating === n ? undefined : n })
+              }}
+            >
+              <Icon name={(book.rating ?? 0) >= n ? 'star-fill' : 'star'} />
+            </button>
+          {/each}
+        </div>
+      </div>
+    </header>
 
-    <p class="footer">
-      {#if book.isbn13}ISBN {book.isbn13} ·{/if}
-      Ajouté le {new Date(book.addedAt).toLocaleDateString('fr-FR')}
-      {#if book.metaSources?.length}· Infos : {book.metaSources.join(', ')}{/if}
-    </p>
+    <div class="segmented status" role="radiogroup" aria-label="Statut de lecture">
+      {#each Object.entries(STATUS_LABELS) as [key, label] (key)}
+        <button
+          role="radio"
+          aria-checked={book.status === key}
+          class:on={book.status === key}
+          onclick={() => {
+            tick()
+            save({ status: key as ReadStatus })
+          }}
+        >
+          {#if book.status === key}<Icon name="check" size={18} />{/if}
+          {label}
+        </button>
+      {/each}
+    </div>
+
+    <!-- Série et prêt : les deux choses qu'on change souvent, en lignes d'action. -->
+    <div class="rows">
+      {#if editSeries}
+        <form class="series-form" onsubmit={saveSeries}>
+          <label class="field grow">
+            <span>Série (vide = aucune)</span>
+            <input bind:value={seriesName} list="series-names" />
+          </label>
+          <label class="field number">
+            <span>Tome</span>
+            <input bind:value={seriesNumber} inputmode="decimal" />
+          </label>
+          <div class="form-actions">
+            <button type="button" class="text" onclick={() => (editSeries = false)}>
+              Annuler
+            </button>
+            <button class="primary" type="submit">Enregistrer</button>
+          </div>
+          <datalist id="series-names">
+            {#each library.series as s (s.id)}<option value={s.name}></option>{/each}
+          </datalist>
+        </form>
+      {:else if series}
+        <div class="row">
+          <a class="list-item ripple" href="#/serie/{series.id}">
+            <Icon name="series" />
+            <span class="text">
+              <span class="headline">{series.name}</span>
+              <span class="supporting">
+                {book.seriesNumber !== undefined ? `Tome ${book.seriesNumber}` : 'Tome inconnu'}
+                {#if book.seriesToConfirm}· détectée automatiquement{/if}
+              </span>
+            </span>
+            <Icon name="chevron" />
+          </a>
+          <div class="row-actions">
+            {#if book.seriesToConfirm}
+              <button class="tonal" onclick={() => confirmSeries(id)}>
+                <Icon name="check" size={18} />Confirmer
+              </button>
+            {/if}
+            <button class="text" onclick={startEditSeries}>Modifier la série</button>
+          </div>
+        </div>
+      {:else}
+        <button class="list-item ripple" onclick={startEditSeries}>
+          <Icon name="series" />
+          <span class="text"><span class="headline">Ajouter à une série</span></span>
+          <Icon name="add" />
+        </button>
+      {/if}
+
+      {#if book.loan}
+        {@const late = isOverdue(book.loan)}
+        <div class="row">
+          <div class="list-item">
+            <Icon name="loan" />
+            <span class="text">
+              <span class="headline">Prêté à {book.loan.to}</span>
+              <span class="supporting" class:late>{loanDetail(book.loan)}</span>
+            </span>
+          </div>
+          <div class="row-actions">
+            <button class="tonal" onclick={returned}>
+              <Icon name="check" size={18} />Rendu
+            </button>
+            <button class="text" onclick={() => (loanDialog = true)}>Modifier le prêt</button>
+          </div>
+        </div>
+      {:else}
+        <button class="list-item ripple" onclick={() => (loanDialog = true)}>
+          <Icon name="loan" />
+          <span class="text"><span class="headline">Prêter…</span></span>
+          <Icon name="add" />
+        </button>
+      {/if}
+
+      <button class="list-item ripple" onclick={() => (editing = true)}>
+        <Icon name="place" />
+        <span class="text">
+          <span class="headline">{book.location || 'Où est ce livre ?'}</span>
+          {#if book.location}<span class="supporting">Où</span>{/if}
+        </span>
+        <Icon name="edit" />
+      </button>
+    </div>
+
+    {#if book.description}
+      <button class="description" class:open={descOpen} onclick={() => (descOpen = !descOpen)}>
+        <span class="desc-text">{book.description}</span>
+        {#if book.description.length > 220}
+          <span class="more">{descOpen ? 'Moins' : 'Plus'}</span>
+        {/if}
+      </button>
+    {/if}
+
+    {#if book.notes}
+      <h2 class="section-title">Notes</h2>
+      <p class="notes">{book.notes}</p>
+    {/if}
+
+    <h2 class="section-title">Infos</h2>
+    <dl class="infos">
+      {#if book.publisher}<div>
+          <dt>Éditeur</dt>
+          <dd>{book.publisher}</dd>
+        </div>{/if}
+      {#if book.publishedDate}<div>
+          <dt>Année</dt>
+          <dd>{book.publishedDate}</dd>
+        </div>{/if}
+      {#if book.pages}<div>
+          <dt>Pages</dt>
+          <dd>{book.pages}</dd>
+        </div>{/if}
+      {#if library.owners.length > 1}
+        <div>
+          <dt>Propriétaire</dt>
+          <dd>{ownerName(book.ownerId ?? ME_ID)}</dd>
+        </div>
+      {/if}
+      {#if book.isbn13}<div>
+          <dt>ISBN</dt>
+          <dd>{book.isbn13}</dd>
+        </div>{/if}
+      <div>
+        <dt>Ajouté le</dt>
+        <dd>{new Date(book.addedAt).toLocaleDateString('fr-FR')}</dd>
+      </div>
+      {#if book.metaSources?.length}
+        <div>
+          <dt>Sources</dt>
+          <dd>{book.metaSources.join(', ')}</dd>
+        </div>
+      {/if}
+    </dl>
+    {#if !book.publisher || !book.publishedDate || !book.pages}
+      <button class="text complete" onclick={() => (editing = true)}>
+        <Icon name="edit" size={18} />Compléter les infos
+      </button>
+    {/if}
   </article>
 {/if}
 
@@ -411,34 +490,28 @@
   .status {
     margin-top: 24px;
   }
-  .series {
+  .rows {
     margin: 16px calc(-1 * var(--gutter)) 0;
   }
-  .loan {
-    margin: 8px calc(-1 * var(--gutter)) 0;
+  .rows .list-item {
+    color: var(--md-on-surface-variant);
   }
-  .loan .add-series {
-    margin-left: calc(var(--gutter) + 4px);
+  .rows .list-item .headline {
+    color: var(--md-on-surface);
+  }
+  .row-actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 var(--gutter) 8px 56px;
   }
   .late {
     color: var(--md-error);
   }
-  .series .list-item {
-    color: var(--md-on-surface-variant);
-  }
-  .series-actions {
-    display: flex;
-    gap: 8px;
-    padding: 0 var(--gutter);
-  }
-  .add-series {
-    margin-left: 4px;
-  }
-  .series form {
+  .series-form {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    padding: 0 var(--gutter);
+    padding: 8px var(--gutter);
   }
   .grow {
     flex: 1;
@@ -454,23 +527,76 @@
     gap: 8px;
   }
   .description {
-    margin: 24px 0 0;
+    display: block;
+    width: 100%;
+    margin: 16px 0 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    text-align: left;
+    white-space: normal;
     font: var(--md-body-medium);
     color: var(--md-on-surface-variant);
+  }
+  .desc-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .description.open .desc-text {
+    display: block;
+  }
+  .more {
+    display: block;
+    margin-top: 4px;
+    font: var(--md-label-large);
+    color: var(--md-primary);
+  }
+  .section-title {
+    padding-left: 0;
+    padding-right: 0;
+    margin-top: 16px;
+  }
+  .notes {
+    margin: 0;
+    white-space: pre-wrap;
+    font: var(--md-body-medium);
+  }
+  .infos {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 12px 16px;
+  }
+  dt {
+    font: var(--md-body-small);
+    color: var(--md-on-surface-variant);
+  }
+  dd {
+    margin: 0;
+    font: var(--md-body-large);
+    overflow-wrap: anywhere;
+  }
+  .complete {
+    margin: 12px 0 0 -12px;
   }
   .fields {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
     gap: 16px 12px;
-    margin: 24px 0;
+    margin: 16px 0;
   }
   .wide {
     grid-column: 1 / -1;
   }
-  .footer {
-    font: var(--md-body-small);
-    color: var(--md-on-surface-variant);
+  .hint {
     margin: 0;
+  }
+  .done {
+    margin-right: 8px;
   }
   .cover-button {
     padding: 0;
@@ -479,5 +605,17 @@
     border-radius: var(--md-shape-xs);
     min-height: 0;
     align-self: flex-start;
+  }
+  /* Tablette et ordinateur : couverture plus grande, infos sur plusieurs colonnes. */
+  @media (min-width: 840px) {
+    header {
+      gap: 24px;
+    }
+    header :global(.cover.lg) {
+      width: 12rem;
+    }
+    h1 {
+      font: var(--md-headline-medium);
+    }
   }
 </style>

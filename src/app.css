@@ -112,6 +112,7 @@
   --md-font: Roboto, 'Roboto Flex', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Échelle typographique M3 : taille / interligne / graisse. */
+  --md-headline-medium: 400 1.75rem/2.25rem var(--md-font);
   --md-headline-small: 400 1.5rem/2rem var(--md-font);
   --md-title-large: 400 1.375rem/1.75rem var(--md-font);
   --md-title-medium: 500 1rem/1.5rem var(--md-font);
