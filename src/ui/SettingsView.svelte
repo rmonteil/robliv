@@ -11,6 +11,19 @@
   import { saveTextFile } from '../lib/saveFile'
   import { toLibibCsv, toSpreadsheetCsv } from '../core/exportFormats'
   import TopAppBar from './TopAppBar.svelte'
+  import { Capacitor } from '@capacitor/core'
+  import { runChecks, setNewVolumeAlerts, volumeCheck } from '../lib/newVolumes.svelte'
+
+  const native = Capacitor.isNativePlatform()
+  async function checkAllNow() {
+    showSnackbar('Vérification des séries auprès de la BnF : cela peut prendre quelques minutes')
+    const n = await runChecks({ force: true })
+    showSnackbar(
+      n
+        ? `${n} nouveau${n > 1 ? 'x' : ''} tome${n > 1 ? 's' : ''} : voir l’onglet Séries`
+        : 'Vérification terminée : voir l’onglet Séries',
+    )
+  }
 
   let theme = $state<Theme>(getTheme())
   const THEMES: { value: Theme; label: string }[] = [
@@ -296,6 +309,45 @@
       Indiquez où se trouve un livre (chez les parents, maison de campagne…) dans le champ « Où » de
       sa fiche, ou pour plusieurs livres à la fois après un appui long.
     </p>
+  {/if}
+
+  <h2 class="section-title">Nouveaux tomes</h2>
+  <ul class="list">
+    <li>
+      <label class="list-item ripple">
+        <Icon name="new" />
+        <span class="text">
+          <span class="headline">Signaler les tomes parus</span>
+          <span class="supporting">
+            Vérifie chaque série une fois par semaine auprès de la BnF{native
+              ? ', avec une notification'
+              : ''}
+          </span>
+        </span>
+        <input
+          class="switch"
+          type="checkbox"
+          role="switch"
+          checked={volumeCheck.enabled}
+          onchange={(e) => void setNewVolumeAlerts(e.currentTarget.checked)}
+        />
+      </label>
+    </li>
+  </ul>
+  {#if volumeCheck.enabled}
+    <div class="block">
+      <p class="supporting-text">
+        La BnF recense un tome après sa parution et son dépôt légal, souvent avec quelques mois de
+        retard : pas de tomes annoncés. Les séries sans numéro ou absentes de la BnF ne sont pas
+        suivies.
+      </p>
+      <button class="tonal" disabled={volumeCheck.running} onclick={checkAllNow}>
+        <Icon name="sync" size={18} />
+        {volumeCheck.running
+          ? `Vérification… ${volumeCheck.done}/${volumeCheck.total}`
+          : 'Vérifier toutes les séries'}
+      </button>
+    </div>
   {/if}
 
   <h2 class="section-title">Synchronisation Google Drive</h2>

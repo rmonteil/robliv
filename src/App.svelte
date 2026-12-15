@@ -4,6 +4,7 @@
   import { enrichPending, repairMetadataOnce } from './lib/enrich'
   import { startLoanReminders } from './lib/loanReminders.svelte'
   import { startNative } from './lib/native.svelte'
+  import { startNewVolumeChecks } from './lib/newVolumes.svelte'
   import { go, route, tab } from './lib/router.svelte'
   import { startSync, sync } from './lib/sync.svelte'
   import AddView from './ui/AddView.svelte'
@@ -53,6 +54,7 @@
     startUpdateChecks()
     startSync()
     startLoanReminders()
+    startNewVolumeChecks()
     void startNative()
   })
 </script>

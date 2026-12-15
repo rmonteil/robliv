@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fold } from '../core/search'
   import { formatRanges, missingNumbers } from '../core/series'
+  import { pendingVolumes } from '../core/newVolumes'
   import { redetectAll } from '../db/series'
   import { library } from '../lib/store.svelte'
   import { showSnackbar } from '../lib/snackbar.svelte'
@@ -26,6 +27,7 @@
           owned: formatRanges(numbers.filter((n): n is number => n !== undefined)),
           missing: missingNumbers(numbers, s.totalVolumes),
           toConfirm: books.some((b) => b.seriesToConfirm),
+          fresh: pendingVolumes(s, library.allBooks),
         }
       })
       .filter((r) => r.books.length)
@@ -81,7 +83,11 @@
                 <span class="missing">Manque {formatRanges(row.missing)}</span>
               {/if}
             </div>
-            {#if row.toConfirm}<span class="trailing flag">À confirmer</span>{/if}
+            {#if row.fresh.length}
+              <span class="trailing new">
+                Tome {row.fresh.map((v) => v.number).join(', ')} paru
+              </span>
+            {:else if row.toConfirm}<span class="trailing flag">À confirmer</span>{/if}
           </a>
         </li>
       {/each}
@@ -97,6 +103,13 @@
 </section>
 
 <style>
+  .new {
+    padding: 4px 8px;
+    border-radius: var(--md-shape-sm);
+    background: var(--md-tertiary-container);
+    color: var(--md-on-tertiary-container);
+    font: var(--md-label-medium);
+  }
   .search {
     flex: 1;
     min-width: 0;
