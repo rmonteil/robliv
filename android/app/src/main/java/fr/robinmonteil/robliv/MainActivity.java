@@ -12,6 +12,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Écran de lancement système (Android 12+, et rétroporté avant).
         SplashScreen.installSplashScreen(this);
+        // Plugin local : mise à jour de l'APK depuis l'app.
+        registerPlugin(ApkUpdaterPlugin.class);
         super.onCreate(savedInstanceState);
         // Bord à bord : l'app dessine sous les barres système, transparentes.
         EdgeToEdge.enable(this);
