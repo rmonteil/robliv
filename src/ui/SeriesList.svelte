@@ -7,10 +7,21 @@
   import { showSnackbar } from '../lib/snackbar.svelte'
   import Cover from './Cover.svelte'
   import Icon from './Icon.svelte'
+  import Menu from './Menu.svelte'
   import OwnerFilter from './OwnerFilter.svelte'
   import TopAppBar from './TopAppBar.svelte'
 
   let query = $state('')
+
+  /** Tri de la liste des séries, mémorisé sur l'appareil. */
+  type SeriesSort = 'name' | 'count'
+  const SORT_LABELS: Record<SeriesSort, string> = { name: 'Nom', count: 'Nombre de titres' }
+  const savedSort = localStorage.getItem('robliv.seriesSort')
+  let sort = $state<SeriesSort>(savedSort === 'count' ? 'count' : 'name')
+  function setSort(s: string) {
+    sort = s as SeriesSort
+    localStorage.setItem('robliv.seriesSort', sort)
+  }
   let running = $state(false)
 
   const rows = $derived.by(() => {
@@ -32,7 +43,11 @@
         }
       })
       .filter((r) => r.books.length)
-      .sort((a, b) => fold(a.series.name).localeCompare(fold(b.series.name), 'fr'))
+      .sort(
+        (a, b) =>
+          (sort === 'count' ? b.books.length - a.books.length : 0) ||
+          fold(a.series.name).localeCompare(fold(b.series.name), 'fr', { numeric: true }),
+      )
   })
 
   async function redetect() {
@@ -47,6 +62,13 @@
   <label class="search-bar">
     <Icon name="search" />
     <input type="search" bind:value={query} placeholder="Rechercher une série" />
+    <Menu
+      icon="sort"
+      label="Trier"
+      value={sort}
+      items={Object.entries(SORT_LABELS).map(([value, label]) => ({ value, label }))}
+      onselect={setSort}
+    />
   </label>
 </TopAppBar>
 

@@ -79,6 +79,10 @@
       .sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }))
       .map((s) => ({ value: s.id, label: s.name })),
   ])
+  const statusItems = [
+    { value: 'all', label: 'Tous les statuts' },
+    ...Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label })),
+  ]
   const places = $derived(locationsOf(library.books))
   const loanCount = $derived(library.books.filter((b) => b.loan).length)
   const placeItems = $derived([
@@ -127,18 +131,17 @@
         </button>
       {/if}
       <OwnerFilter />
-      {#each Object.entries(STATUS_LABELS) as [key, label] (key)}
-        <button
-          class="chip"
-          class:on={v.status === key}
-          onclick={() => {
-            tick()
-            v.status = v.status === key ? 'all' : (key as ReadStatus)
-          }}
-        >
-          {#if v.status === key}<Icon name="check" size={18} />{/if}{label}
-        </button>
-      {/each}
+      <Menu
+        chip={v.status === 'all' ? 'Statut de lecture' : STATUS_LABELS[v.status]}
+        active={v.status !== 'all'}
+        label="Filtrer par statut de lecture"
+        value={v.status}
+        items={statusItems}
+        onselect={(s) => {
+          tick()
+          v.status = s as ReadStatus | 'all'
+        }}
+      />
       {#if loanCount || v.loaned}
         <button
           class="chip"
@@ -164,10 +167,11 @@
           }}
         />
       {/if}
-      {#if places.length}
+      <!-- Filtre « Lieux » utile seulement à partir de deux lieux (ou s'il est déjà appliqué). -->
+      {#if places.length >= 2 || v.location !== 'all'}
         <Menu
           chip={v.location === 'all'
-            ? 'Où'
+            ? 'Lieux'
             : v.location === 'none'
               ? 'Lieu non précisé'
               : v.location}
