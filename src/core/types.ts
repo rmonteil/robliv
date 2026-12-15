@@ -58,12 +58,29 @@ export interface Book extends BookMetadata {
   deleted: boolean
 }
 
+export interface NewVolume {
+  number: number
+  title?: string
+  isbn?: string
+  year?: string
+  foundAt: number
+}
+
 export interface Series {
   id: string
   name: string
   normalizedName: string
   kind?: 'bd' | 'manga' | 'roman' | 'autre'
   totalVolumes?: number
+  /** Ensemble éditorial BnF (461$0 des tomes) ; '' = cherché sans succès. */
+  bnfSetId?: string
+  /** Plus grand numéro déjà vu à la BnF (référence : on n'alerte qu'au-delà). */
+  volumesSeenMax?: number
+  /** Tomes parus non possédés, trouvés à la BnF. */
+  newVolumes?: NewVolume[]
+  /** Numéros que l'utilisateur a choisi d'ignorer. */
+  dismissedVolumes?: number[]
+  volumesCheckedAt?: number
   updatedAt: number
   deleted: boolean
 }

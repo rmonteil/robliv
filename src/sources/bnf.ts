@@ -15,11 +15,11 @@ export function bnfUrl(isbn: string, base = BNF_SRU): string {
 
 type Fields = Map<string, Element[]>
 
-function children(el: Element | Document, localName: string): Element[] {
+export function children(el: Element | Document, localName: string): Element[] {
   return Array.from(el.getElementsByTagName('*')).filter((e) => e.localName === localName)
 }
 
-function sub(field: Element | undefined, code: string): string | undefined {
+export function sub(field: Element | undefined, code: string): string | undefined {
   if (!field) return undefined
   const s = children(field, 'subfield').find((e) => e.getAttribute('code') === code)
   return s?.textContent ?? undefined
@@ -31,7 +31,7 @@ function subs(field: Element, code: string): string[] {
     .map((e) => e.textContent ?? '')
 }
 
-function toNumber(raw: string | undefined): number | undefined {
+export function toNumber(raw: string | undefined): number | undefined {
   const m = raw?.match(/\d+(?:[.,]\d+)?/)
   return m ? Number(m[0].replace(',', '.')) : undefined
 }
