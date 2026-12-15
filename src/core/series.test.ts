@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatRanges,
+  volumeLabel,
   guessSeries,
   matchSeries,
   missingNumbers,
@@ -163,5 +164,20 @@ describe('tomes manquants', () => {
     expect(formatRanges([1, 2, 3, 4, 5, 6, 7, 9])).toBe('1–7, 9')
     expect(formatRanges([1, 2, 4])).toBe('1, 2, 4')
     expect(formatRanges([12, 13, 3])).toBe('3, 12, 13')
+  })
+})
+
+describe('volumeLabel', () => {
+  it('ajoute le numéro entre parenthèses', () => {
+    expect(volumeLabel({ title: 'Le Secret de la Licorne', seriesNumber: 11 })).toBe(
+      'Le Secret de la Licorne (11)',
+    )
+  })
+  it('sans numéro, le titre seul', () => {
+    expect(volumeLabel({ title: 'Hors-série' })).toBe('Hors-série')
+  })
+  it('sans titre, « Tome n »', () => {
+    expect(volumeLabel({ title: ' ', seriesNumber: 3 })).toBe('Tome 3')
+    expect(volumeLabel({ isbn13: '9782203001015' })).toBe('9782203001015')
   })
 })
