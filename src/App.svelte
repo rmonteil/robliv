@@ -3,6 +3,7 @@
   import { startUpdateChecks } from './lib/appUpdate.svelte'
   import { enrichPending, repairMetadataOnce } from './lib/enrich'
   import { startLoanReminders } from './lib/loanReminders.svelte'
+  import { startMonthlyRecap } from './lib/monthlyRecap.svelte'
   import { startNative } from './lib/native.svelte'
   import { startNewVolumeChecks } from './lib/newVolumes.svelte'
   import { go, previousPath, replace, route, tab } from './lib/router.svelte'
@@ -16,6 +17,7 @@
   import SeriesDetail from './ui/SeriesDetail.svelte'
   import SeriesList from './ui/SeriesList.svelte'
   import SettingsView from './ui/SettingsView.svelte'
+  import SettingsPage from './ui/settings/SettingsPage.svelte'
   import StatsView from './ui/StatsView.svelte'
   import Snackbar from './ui/Snackbar.svelte'
 
@@ -28,13 +30,27 @@
     '/stats': 'stats',
   }
   const seriesId = $derived(route.path.match(/^\/serie\/(.+)$/)?.[1])
-  const section = $derived(bookId ? 'book' : seriesId ? 'serie' : (routes[route.path] ?? 'library'))
+  const settingsId = $derived(route.path.match(/^\/reglages\/(.+)$/)?.[1])
+  const section = $derived(
+    bookId
+      ? 'book'
+      : seriesId
+        ? 'serie'
+        : settingsId
+          ? 'settings-page'
+          : (routes[route.path] ?? 'library'),
+  )
   /** Onglets principaux : barre de navigation visible, et bouton Scanner sur les listes. */
   const topLevel = $derived(['library', 'series', 'settings'].includes(section))
   const DESTINATIONS: { path: string; label: string; icon: IconName; on: string[] }[] = [
     { path: '/', label: 'Bibliothèque', icon: 'library', on: ['library', 'book'] },
     { path: '/series', label: 'Séries', icon: 'series', on: ['series', 'serie'] },
-    { path: '/reglages', label: 'Réglages', icon: 'settings', on: ['settings', 'stats'] },
+    {
+      path: '/reglages',
+      label: 'Réglages',
+      icon: 'settings',
+      on: ['settings', 'settings-page', 'stats'],
+    },
   ]
 
   /**
@@ -101,6 +117,7 @@
     void startUpdateChecks()
     startSync()
     startLoanReminders()
+    startMonthlyRecap()
     startNewVolumeChecks()
     void startNative()
   })
@@ -177,6 +194,8 @@
           <AddView />
         {:else if section === 'stats'}
           <StatsView />
+        {:else if settingsId}
+          {#key settingsId}<SettingsPage id={settingsId} />{/key}
         {:else if section === 'settings'}
           <SettingsView />
         {:else}

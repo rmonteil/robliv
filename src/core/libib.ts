@@ -13,6 +13,7 @@ export type LibibBook = Pick<Book, 'title' | 'authors' | 'status' | 'metaState'>
       | 'notes'
       | 'rating'
       | 'addedAt'
+      | 'readAt'
       | 'pages'
       | 'seriesHints'
     >
@@ -44,6 +45,7 @@ export function parseLibibCsv(text: string): LibibBook[] {
     rating: col('rating'),
     status: col('status'),
     added: col('added', 'date_added'),
+    completed: col('completed'),
   }
   if (idx.title < 0)
     throw new Error('Colonne « title » introuvable : ce n’est pas un export Libib.')
@@ -67,6 +69,7 @@ export function parseLibibCsv(text: string): LibibBook[] {
     const pages = Number(get(r, idx.length))
     const group = get(r, idx.group)
     const added = Date.parse(get(r, idx.added))
+    const completed = Date.parse(get(r, idx.completed))
     books.push({
       title,
       authors,
@@ -78,6 +81,7 @@ export function parseLibibCsv(text: string): LibibBook[] {
       rating: rating >= 1 && rating <= 5 ? Math.round(rating) : undefined,
       status: mapStatus(get(r, idx.status)),
       addedAt: Number.isFinite(added) ? added : undefined,
+      readAt: Number.isFinite(completed) ? completed : undefined,
       pages: pages > 0 ? pages : undefined,
       // Le « groupe » Libib est un regroupement choisi par l'utilisateur : une série.
       seriesHints: group ? [{ name: group, source: 'libib' }] : undefined,

@@ -27,6 +27,14 @@ describe('books', () => {
     expect(u?.addedAt).toBe(b.addedAt)
   })
 
+  it('date le passage à « Lu » (bilan mensuel)', async () => {
+    const b = await addBook({ title: 'A' }, db)
+    const r = await updateBook(b.id, { status: 'read' }, db)
+    expect(r?.readAt).toBe(r?.updatedAt)
+    const back = await updateBook(b.id, { status: 'reading' }, db)
+    expect(back?.readAt).toBeUndefined()
+  })
+
   it('supprime en douceur', async () => {
     const b = await addBook({ title: 'A', isbn13: '9782070368228' }, db)
     await deleteBook(b.id, db)
@@ -80,6 +88,7 @@ describe('actions groupées', () => {
     const b = await addBook({ title: 'B', status: 'reading' }, db)
     const before = await updateBooks([a.id, b.id], { status: 'read' }, db)
     expect((await db.books.toArray()).map((x) => x.status)).toEqual(['read', 'read'])
+    expect((await db.books.toArray()).every((x) => x.readAt)).toBe(true)
     await restoreBooks(before, db)
     const after = await db.books.toArray()
     expect(after.map((x) => x.status).sort()).toEqual(['reading', 'to-read'])

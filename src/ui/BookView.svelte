@@ -225,9 +225,7 @@
               const v = e.currentTarget.value
               save({ ownerId: v === ME_ID ? undefined : v })
               if (!library.visibleOwners.includes(v)) {
-                showSnackbar(
-                  `Livre de ${ownerName(v)} : masqué dans la bibliothèque (voir Réglages)`,
-                )
+                showSnackbar(`Livre de ${ownerName(v)} : masqué par le filtre Propriétaire`)
               }
             }}
           >

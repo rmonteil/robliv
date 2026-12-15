@@ -13,6 +13,7 @@
     onselect,
     chip,
     active = false,
+    selected,
   }: {
     icon?: IconName
     label: string
@@ -23,7 +24,10 @@
     chip?: string
     /** Puce à l'état sélectionné (un filtre est appliqué). */
     active?: boolean
+    /** Choix multiple : valeurs cochées ; le menu reste ouvert à chaque appui. */
+    selected?: string[]
   } = $props()
+  const checked = (v: string) => (selected ? selected.includes(v) : value === v)
 
   let open = $state(false)
   let trigger = $state<HTMLButtonElement>()
@@ -81,16 +85,16 @@
     <div class="menu" class:from-chip={!!chip} role="menu" style={pos}>
       {#each items as item (item.value)}
         <button
-          role="menuitemradio"
-          aria-checked={value === item.value}
+          role={selected ? 'menuitemcheckbox' : 'menuitemradio'}
+          aria-checked={checked(item.value)}
           class="item"
           onclick={() => {
             onselect(item.value)
-            open = false
+            if (!selected) open = false
           }}
         >
           <span>{item.label}</span>
-          {#if value === item.value}<Icon name="check" />{/if}
+          {#if checked(item.value)}<Icon name="check" />{/if}
         </button>
       {/each}
     </div>

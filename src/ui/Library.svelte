@@ -12,7 +12,8 @@
     setView,
     type Sort,
   } from '../lib/libraryView.svelte'
-  import { library, ownerName, ownerOf } from '../lib/store.svelte'
+  import { library } from '../lib/store.svelte'
+  import OwnerFilter from './OwnerFilter.svelte'
   import { tick } from '../lib/haptics'
   import BookMeta from './BookMeta.svelte'
   import Cover from './Cover.svelte'
@@ -44,11 +45,6 @@
   )
   const seriesById = $derived(new Map(library.series.map((s) => [s.id, s])))
 
-  // Le filtre propriétaire ne sert que si plusieurs propriétaires sont affichés.
-  const shownOwners = $derived(library.owners.filter((o) => library.visibleOwners.includes(o.id)))
-  $effect(() => {
-    if (v.owner !== 'all' && !shownOwners.some((o) => o.id === v.owner)) v.owner = 'all'
-  })
   $effect(() => {
     if (!['all', 'in', 'none', 'confirm'].includes(v.series) && !seriesById.has(v.series))
       v.series = 'all'
@@ -57,7 +53,6 @@
   const shown = $derived.by(() => {
     let list = searchBooks(index, library.books, v.query)
     if (v.status !== 'all') list = list.filter((b) => b.status === v.status)
-    if (v.owner !== 'all') list = list.filter((b) => ownerOf(b) === v.owner)
     if (v.series !== 'all') list = list.filter((b) => matchesSeries(b, v.series))
     if (v.loaned) list = loanedBooks(list)
     if (v.location === 'none') list = list.filter((b) => !b.location?.trim())
@@ -124,12 +119,13 @@
 <UpdateBanner />
 
 <section>
-  {#if library.books.length > 0}<div class="chips" role="group" aria-label="Filtres">
+  {#if library.allBooks.length > 0}<div class="chips" role="group" aria-label="Filtres">
       {#if hasFilters()}
         <button class="chip" onclick={clearFilters} aria-label="Effacer les filtres">
           <Icon name="close" size={18} />Effacer
         </button>
       {/if}
+      <OwnerFilter />
       {#each Object.entries(STATUS_LABELS) as [key, label] (key)}
         <button
           class="chip"
@@ -153,22 +149,6 @@
         >
           {#if v.loaned}<Icon name="check" size={18} />{/if}Prêtés ({loanCount})
         </button>
-      {/if}
-      {#if shownOwners.length > 1}
-        <Menu
-          chip={v.owner === 'all' ? 'Propriétaire' : ownerName(v.owner)}
-          active={v.owner !== 'all'}
-          label="Filtrer par propriétaire"
-          value={v.owner}
-          items={[
-            { value: 'all', label: 'Tous' },
-            ...shownOwners.map((o) => ({ value: o.id, label: o.name })),
-          ]}
-          onselect={(o) => {
-            tick()
-            v.owner = o
-          }}
-        />
       {/if}
       {#if library.series.length}
         <Menu
@@ -202,7 +182,7 @@
       {/if}
     </div>{/if}
 
-  {#if library.ready && library.books.length === 0}
+  {#if library.ready && library.allBooks.length === 0}
     <div class="empty">
       <Icon name="library" size={48} />
       <p class="headline">Votre bibliothèque est vide</p>

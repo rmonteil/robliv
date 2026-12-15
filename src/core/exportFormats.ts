@@ -83,7 +83,7 @@ export function toLibibCsv(books: Book[], ctx: ExportContext): string {
       review_date: '',
       status: LIBIB_STATUS[b.status],
       began: '',
-      completed: '',
+      completed: b.readAt ? day(b.readAt) : '',
       added: day(b.addedAt),
       copies: 1,
     }

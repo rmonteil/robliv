@@ -3,11 +3,12 @@ import { ME_ID, type Book, type Owner, type Series } from '../core/types'
 import { db } from '../db/db'
 import { ownersFrom } from '../db/owners'
 
-const VISIBLE_KEY = 'robliv.visibleOwners'
+/** Propriétaires affichés par défaut (réglage propre à l'appareil, nom de clé historique). */
+const DEFAULT_KEY = 'robliv.visibleOwners'
 
-function readVisible(): string[] {
+function readDefault(): string[] {
   try {
-    const v = JSON.parse(localStorage.getItem(VISIBLE_KEY) ?? 'null') as unknown
+    const v = JSON.parse(localStorage.getItem(DEFAULT_KEY) ?? 'null') as unknown
     if (Array.isArray(v) && v.every((x) => typeof x === 'string') && v.length) return v
   } catch {
     /* valeur invalide : défaut */
@@ -17,7 +18,8 @@ function readVisible(): string[] {
 
 /**
  * Bibliothèque réactive : se met à jour à chaque écriture dans IndexedDB.
- * `books` ne contient que les livres des propriétaires affichés (réglage propre à l'appareil) ;
+ * `books` ne contient que les livres des propriétaires affichés (filtre « Propriétaire » de la
+ * Bibliothèque et des Séries, remis à `defaultOwners` à chaque lancement) ;
  * `allBooks` les contient tous (fiche livre, ajout, scanner).
  */
 export const library = $state({
@@ -25,7 +27,10 @@ export const library = $state({
   books: [] as Book[],
   series: [] as Series[],
   owners: [ownersFrom([])[0]] as Owner[],
-  visibleOwners: readVisible(),
+  /** Réglage : propriétaires affichés à l'ouverture de l'app (« moi » seul, sauf choix contraire). */
+  defaultOwners: readDefault(),
+  /** Filtre en cours, commun à la Bibliothèque et aux Séries. */
+  visibleOwners: readDefault(),
   /** Propriétaire des livres ajoutés pendant cette session (ajout, scanner). */
   addOwner: ME_ID,
   ready: false,
@@ -61,6 +66,8 @@ liveQuery(() => db.owners.toArray()).subscribe({
     library.owners = ownersFrom(all)
     const ids = new Set(library.owners.map((o) => o.id))
     // Un propriétaire supprimé (ici ou sur un autre appareil) disparaît des choix.
+    const keptDefault = library.defaultOwners.filter((id) => ids.has(id))
+    if (keptDefault.length !== library.defaultOwners.length) setDefaultOwners(keptDefault)
     const kept = library.visibleOwners.filter((id) => ids.has(id))
     if (kept.length !== library.visibleOwners.length) setVisibleOwners(kept)
     if (!ids.has(library.addOwner)) library.addOwner = ME_ID
@@ -68,11 +75,23 @@ liveQuery(() => db.owners.toArray()).subscribe({
   error: (e) => console.error('[robliv] lecture des propriétaires', e),
 })
 
-/** Propriétaires dont les livres apparaissent dans la bibliothèque et les séries. */
+/** Filtre en cours : propriétaires dont les livres apparaissent dans la bibliothèque et les séries. */
 export function setVisibleOwners(ids: string[]): void {
-  library.visibleOwners = ids.length ? ids : [ME_ID]
-  localStorage.setItem(VISIBLE_KEY, JSON.stringify(library.visibleOwners))
+  library.visibleOwners = ids.length ? ids : [...library.defaultOwners]
   refreshVisible()
+}
+
+/** Réglage : propriétaires affichés par défaut ; s'applique aussi tout de suite au filtre. */
+export function setDefaultOwners(ids: string[]): void {
+  library.defaultOwners = ids.length ? ids : [ME_ID]
+  localStorage.setItem(DEFAULT_KEY, JSON.stringify(library.defaultOwners))
+  setVisibleOwners([...library.defaultOwners])
+}
+
+/** Vrai si le filtre propriétaire diffère du réglage par défaut. */
+export function ownersFiltered(): boolean {
+  const d = new Set(library.defaultOwners)
+  return library.visibleOwners.length !== d.size || library.visibleOwners.some((id) => !d.has(id))
 }
 
 export function ownerName(id: string | undefined): string {

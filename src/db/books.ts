@@ -1,4 +1,5 @@
 import { ulid } from 'ulid'
+import { stampReadAt } from '../core/monthlyRecap'
 import { ME_ID, type Book, type BookMetadata } from '../core/types'
 import { db as defaultDb, type RoblivDB } from './db'
 
@@ -63,7 +64,7 @@ export async function updateBook(
   return db.transaction('rw', db.books, db.outbox, async () => {
     const current = await db.books.get(id)
     if (!current) return undefined
-    const next: Book = { ...current, ...changes, id, updatedAt: at }
+    const next: Book = { ...current, ...stampReadAt(current, changes, at), id, updatedAt: at }
     await db.books.put(next)
     await touch(db, id, at)
     return next
@@ -94,7 +95,9 @@ export async function updateBooks(
   const at = now()
   return db.transaction('rw', db.books, db.outbox, async () => {
     const before = (await db.books.bulkGet(ids)).filter((b): b is Book => !!b)
-    await db.books.bulkPut(before.map((b) => ({ ...b, ...changes, id: b.id, updatedAt: at })))
+    await db.books.bulkPut(
+      before.map((b) => ({ ...b, ...stampReadAt(b, changes, at), id: b.id, updatedAt: at })),
+    )
     for (const b of before) await touch(db, b.id, at)
     return before
   })

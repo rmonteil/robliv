@@ -7,6 +7,7 @@
   import { showSnackbar } from '../lib/snackbar.svelte'
   import Cover from './Cover.svelte'
   import Icon from './Icon.svelte'
+  import OwnerFilter from './OwnerFilter.svelte'
   import TopAppBar from './TopAppBar.svelte'
 
   let query = $state('')
@@ -50,6 +51,9 @@
 </TopAppBar>
 
 <section>
+  {#if library.owners.length > 1 && library.series.length}
+    <div class="chips" role="group" aria-label="Filtres"><OwnerFilter /></div>
+  {/if}
   {#if library.ready && rows.length === 0 && !query}
     <div class="empty">
       <Icon name="series" size={48} />
@@ -103,6 +107,11 @@
 </section>
 
 <style>
+  .chips {
+    display: flex;
+    gap: 8px;
+    padding: 8px var(--gutter) 0;
+  }
   .new {
     padding: 4px 8px;
     border-radius: var(--md-shape-sm);
