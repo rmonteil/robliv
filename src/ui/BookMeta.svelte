@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isOverdue } from '../core/loans'
   import { ME_ID, type Book } from '../core/types'
   import { library, ownerName, seriesOf } from '../lib/store.svelte'
 
@@ -22,12 +23,21 @@
         : ''}{/if}
     {#if owner}· à {owner}{/if}
   </span>
+  {#if book.loan}<span class="loan" class:late={isOverdue(book.loan)}>
+      · prêté à {book.loan.to}{isOverdue(book.loan) ? ' (en retard)' : ''}
+    </span>{/if}
   {#if book.metaState === 'not-found'}<span class="flag">À compléter</span>{/if}
 {/if}
 
 <style>
   .muted {
     color: var(--muted);
+  }
+  .loan {
+    color: var(--md-primary);
+  }
+  .loan.late {
+    color: var(--md-error);
   }
   .flag {
     margin-left: 0.4rem;

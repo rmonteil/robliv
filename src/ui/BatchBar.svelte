@@ -8,6 +8,8 @@
   import { showSnackbar } from '../lib/snackbar.svelte'
   import { library, ownerName } from '../lib/store.svelte'
   import Dialog from './Dialog.svelte'
+  import LoanDialog from './LoanDialog.svelte'
+  import { askReminderPermission } from '../lib/loanReminders.svelte'
   import { locationsOf } from '../core/locations'
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
@@ -82,6 +84,19 @@
     showSnackbar(`${plural(ids.length)} ajouté${ids.length > 1 ? 's' : ''} à « ${name} »`)
   }
 
+  let loanDialog = $state(false)
+  const anyLoaned = $derived(
+    selection.ids.some((id) => library.allBooks.find((b) => b.id === id)?.loan),
+  )
+  async function lend(loan: NonNullable<Book['loan']>) {
+    if (loan.due) void askReminderPermission()
+    await apply({ loan }, `${plural(n)} prêté${n > 1 ? 's' : ''} à ${loan.to}`)
+  }
+  async function returned() {
+    const k = n
+    await apply({ loan: undefined }, `${plural(k)} rendu${k > 1 ? 's' : ''}`)
+  }
+
   async function remove() {
     deleteDialog = false
     const k = n
@@ -117,6 +132,8 @@
       icon="more"
       label="Autres actions"
       items={[
+        { value: 'lend', label: 'Prêter…' },
+        ...(anyLoaned ? [{ value: 'return', label: 'Marquer comme rendus' }] : []),
         { value: 'place', label: 'Changer le lieu…' },
         { value: 'series', label: 'Ajouter à une série…' },
         { value: 'delete', label: 'Supprimer…' },
@@ -125,6 +142,10 @@
         if (v === 'series') {
           seriesName = ''
           seriesDialog = true
+        } else if (v === 'lend') {
+          loanDialog = true
+        } else if (v === 'return') {
+          void returned()
         } else if (v === 'place') {
           placeName = ''
           placeDialog = true
@@ -175,6 +196,8 @@
     </button>
   {/snippet}
 </Dialog>
+
+<LoanDialog bind:open={loanDialog} title="Prêter {plural(n)}" onsave={(l) => void lend(l)} />
 
 <Dialog bind:open={deleteDialog} title="Supprimer {plural(n)} ?">
   Vous pourrez annuler juste après.

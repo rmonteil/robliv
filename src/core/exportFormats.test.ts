@@ -22,6 +22,7 @@ const books: Book[] = [
     status: 'read',
     rating: 4,
     location: 'Chez les parents',
+    loan: { to: 'Paul', since: new Date(2026, 11, 10).getTime() },
     notes: 'Prêté, "rendu"',
     metaState: 'found',
     addedAt: Date.UTC(2026, 11, 6),
@@ -80,5 +81,8 @@ describe('exports', () => {
       'Lu',
     ])
     expect(rows[2][rows[0].indexOf('Propriétaire')]).toBe('Léa')
+    expect(rows[1][rows[0].indexOf('Prêté à')]).toBe('Paul')
+    expect(rows[1][rows[0].indexOf('Prêté le')]).toBe('2026-12-10')
+    expect(rows[1][rows[0].indexOf('À rendre le')]).toBe('')
   })
 })

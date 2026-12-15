@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { startUpdateChecks } from './lib/appUpdate.svelte'
   import { enrichPending, repairMetadataOnce } from './lib/enrich'
+  import { startLoanReminders } from './lib/loanReminders.svelte'
   import { startNative } from './lib/native.svelte'
   import { go, route, tab } from './lib/router.svelte'
   import { startSync, sync } from './lib/sync.svelte'
@@ -49,6 +50,7 @@
     void enrichPending().then(() => (navigator.onLine ? repairMetadataOnce() : undefined))
     startUpdateChecks()
     startSync()
+    startLoanReminders()
     void startNative()
   })
 </script>

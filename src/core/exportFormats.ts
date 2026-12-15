@@ -1,3 +1,4 @@
+import { toDateInput } from './loans'
 import { ME_ID, STATUS_LABELS, type Book, type Owner, type ReadStatus, type Series } from './types'
 
 /** Champ CSV : entre guillemets si besoin (séparateur, guillemet, retour à la ligne). */
@@ -96,7 +97,7 @@ export function toSpreadsheetCsv(books: Book[], ctx: ExportContext): string {
   const { seriesName, ownerName } = lookups(ctx)
   const header = [
     'Titre', 'Sous-titre', 'Auteurs', 'ISBN', 'Série', 'Tome', 'Statut', 'Note', 'Propriétaire',
-    'Où', 'Éditeur', 'Année', 'Pages', 'Langue', 'Ajouté le', 'Notes',
+    'Où', 'Prêté à', 'Prêté le', 'À rendre le', 'Éditeur', 'Année', 'Pages', 'Langue', 'Ajouté le', 'Notes',
   ] // prettier-ignore
   const rows = books.map((b) => [
     b.title,
@@ -109,6 +110,9 @@ export function toSpreadsheetCsv(books: Book[], ctx: ExportContext): string {
     b.rating ?? '',
     ownerName(b),
     b.location ?? '',
+    b.loan?.to ?? '',
+    toDateInput(b.loan?.since),
+    toDateInput(b.loan?.due),
     b.publisher ?? '',
     b.publishedDate ?? '',
     b.pages ?? '',
