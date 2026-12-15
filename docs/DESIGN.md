@@ -25,9 +25,26 @@ Ce qui faisait « site web » plutôt qu'« app Android », et ce qui a été co
 | Icônes des barres système illisibles quand le thème de l'app diffère de celui du téléphone ; flash blanc au lancement en sombre. | Style des barres synchronisé avec le thème ; fonds et écran de lancement clair/sombre.       |
 | Pas d'icône à thème (Android 13+).                                                                                               | Calque `monochrome` dans l'icône adaptative.                                                 |
 
-Pistes non traitées, à faire plus tard : couleurs dynamiques Material You (tirées du fond d'écran) en option
+### Deuxième audit (décembre 2026), multi-formats
+
+Formats vérifiés : petit téléphone 360 × 640, Pixel 10 (412 × 923), téléphone en paysage, tablette 800 × 1280,
+ordinateur 1440 × 900, en clair et en sombre, avec une bibliothèque réaliste (38 livres, séries, propriétaires, prêt).
+
+| Constat                                                                                                   | Correction                                                            |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Fiche livre = formulaire : tous les champs affichés, même vides (Sous-titre, Pages, Notes…).              | Fiche en lecture (infos connues seulement) + mode « Modifier ».       |
+| Trois icônes d'action dans la barre de la fiche, dont Supprimer à portée de pouce.                        | Crayon « Modifier » + menu ⋮ (photo, compléter, supprimer).           |
+| Résumé long qui repousse tout le reste.                                                                   | Résumé limité à 4 lignes, « Plus » pour déplier.                      |
+| Le FAB « Scanner » masquait la fin des lignes sur petit écran.                                            | FAB réduit à l'icône au défilement ; en tête du rail sur grand écran. |
+| Titres tronqués à une ligne (« Harry Potter et la Chambre des secr… »), statut en texte sur chaque ligne. | Titres sur 2 lignes, statut discret (pastille / coche).               |
+| Couvertures absentes en initiales (« AS », « SE ») : grille illisible pour les BD et mangas.              | Couverture teintée avec titre et auteur.                              |
+| Cases à cocher du navigateur dans les Réglages.                                                           | Interrupteurs M3.                                                     |
+| Import JSON : erreur JavaScript après l'import.                                                           | Corrigé.                                                              |
+
+Pistes non traitées, à faire plus tard : disposition liste + détail côte à côte sur grand écran (≥ 1200 px),
+où la fiche s'ouvrirait à droite de la liste ; couleurs dynamiques Material You (tirées du fond d'écran) en option
 dans les réglages ; balayage d'un élément de liste pour changer son statut ; feuille du bas (bottom sheet) pour
-modifier la série d'un livre ; menu contextuel par appui long ; police Google Sans Flex.
+modifier la série d'un livre ; police Google Sans Flex.
 
 ## 2. Principes
 
@@ -172,10 +189,16 @@ Règles :
 - **DOIT** : pas de `alert()`, `confirm()`, `prompt()`.
 - **DOIT** : le libellé d'un bouton est un verbe (« Supprimer », « Fusionner »), pas « OK » ni « Oui ».
 - Un seul bouton `.primary` visible par zone ; les actions secondaires sont `.tonal`, outlined ou `.text`.
-- Les actions d'une fiche (compléter, supprimer) vont dans la barre d'application, en icônes.
 - Une suppression se confirme par un dialogue ; une action facilement réversible ne demande pas de
   confirmation mais propose « Annuler » dans une snackbar.
 - Préférer l'enregistrement automatique (`onchange`) à un bouton « Enregistrer » sur les fiches.
+- **Fiches (livre, et tout nouvel objet)** : s'ouvrent en **lecture**. N'afficher que les informations connues,
+  en liste `dl` libellé/valeur ; les actions fréquentes (statut, note, série, prêt, lieu) restent modifiables
+  d'un geste. Les autres champs passent par le mode **Modifier** (crayon dans la barre d'app, titre « Modifier … »,
+  bouton « Terminé », fermé aussi par le retour Android). Jamais de formulaire de champs vides comme écran principal.
+- **Barre d'application d'une fiche** : au plus 2 actions visibles (ex. Modifier + menu ⋮). Les actions rares ou
+  destructrices (Supprimer) vont dans le menu ⋮.
+- **Texte long** (résumé) : 4 lignes maximum, puis « Plus ».
 - **Listes de livres** : titre sur 2 lignes au plus (jamais tronqué à 1 ligne sur téléphone), vignette de 48 px de
   large, élément de 88 px. En fin de ligne, seulement ce qui aide à agir : pastille « En cours », coche pour « Lu »,
   rien pour « À lire ». Pas de texte de statut répété sur chaque ligne.
