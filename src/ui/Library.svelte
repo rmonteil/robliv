@@ -95,7 +95,7 @@
 {#if selection.active}
   <BatchBar {selection} all={shown.map((b) => b.id)} />
 {:else}<TopAppBar>
-    <label class="search">
+    <label class="search-bar">
       <Icon name="search" />
       <input type="search" bind:value={v.query} placeholder="Rechercher un livre" />
       <Menu
@@ -261,33 +261,6 @@
 </section>
 
 <style>
-  .search {
-    flex: 1;
-    min-width: 0;
-    height: 56px;
-    margin: 0 0 0 -4px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding-left: 16px;
-    border-radius: var(--md-shape-full);
-    background: var(--md-surface-container-high);
-    color: var(--md-on-surface-variant);
-    cursor: text;
-  }
-  .search input {
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    height: 100%;
-    border: none;
-    padding: 0 0 0 8px;
-    background: none;
-    box-shadow: none;
-  }
-  .search input::-webkit-search-cancel-button {
-    display: none;
-  }
   .chips {
     display: flex;
     gap: 8px;

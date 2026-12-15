@@ -179,7 +179,7 @@ Utiliser les composants et classes existants avant d'en créer de nouveaux.
 | Liste                        | `ul.list` > `a.list-item.ripple` avec `.headline`, `.supporting`, `.trailing`                                       |
 | Réglage oui/non              | `<input type="checkbox" role="switch" class="switch">` en fin de ligne, jamais une case à cocher du navigateur      |
 | Champ                        | `<label class="field"><span>Libellé</span><input /></label>`                                                        |
-| Recherche                    | Barre en pilule `surface-container-high`, 56 px, dans la TopAppBar (voir `Library.svelte`)                          |
+| Recherche                    | `<label class="search-bar">` dans la TopAppBar : pilule 56 px, 12 px de marge des deux côtés, jamais restylée       |
 | Choix dans une liste courte  | `<Menu>` (tri) ; `select` natif seulement dans un formulaire                                                        |
 | Confirmation                 | `<Dialog>` : titre en question, actions texte « Annuler » / verbe précis                                            |
 | Message bref, annulation     | `showSnackbar({ text, action, onAction })`                                                                          |
