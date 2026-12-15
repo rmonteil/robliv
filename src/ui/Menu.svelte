@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** Fermeture du menu ouvert : un seul menu ouvert à la fois dans toute l'app. */
+  let closeOpen: (() => void) | undefined
+</script>
+
 <script lang="ts">
   import type { IconName } from './icons'
   import { onBack } from '../lib/native.svelte'
@@ -31,6 +36,7 @@
 
   let open = $state(false)
   let trigger = $state<HTMLButtonElement>()
+  let wrap = $state<HTMLDivElement>()
   /** Position du menu d'une puce : fixe, pour ne pas être rogné par une rangée qui défile. */
   let pos = $state('')
   function toggle() {
@@ -43,19 +49,24 @@
   }
   $effect(() => {
     if (!open) return
-    const off = onBack(() => (open = false))
+    const close = () => (open = false)
+    // Ouvrir ce menu ferme celui qui était ouvert.
+    if (closeOpen !== close) closeOpen?.()
+    closeOpen = close
+    const off = onBack(close)
     const outside = (e: PointerEvent) => {
-      if (!(e.target as Element).closest('.menu-wrap')) open = false
+      if (!wrap?.contains(e.target as Node)) open = false
     }
     addEventListener('pointerdown', outside)
     return () => {
       off()
+      if (closeOpen === close) closeOpen = undefined
       removeEventListener('pointerdown', outside)
     }
   })
 </script>
 
-<div class="menu-wrap">
+<div class="menu-wrap" bind:this={wrap}>
   {#if chip}
     <button
       bind:this={trigger}
