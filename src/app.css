@@ -34,6 +34,8 @@
   --md-inverse-on-surface: #f0f0f7;
   --md-inverse-primary: #a7c8ff;
   --md-scrim: #000000;
+  /* Texte et icônes posés sur le voile (visionneuse plein écran), identiques en clair et en sombre. */
+  --on-scrim: #ffffff;
   --cover-l: 85%;
   --cover-fg-l: 35%;
   color-scheme: light;

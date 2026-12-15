@@ -205,6 +205,10 @@ Règles :
   bouton « Terminé », fermé aussi par le retour Android). Jamais de formulaire de champs vides comme écran principal.
 - **Barre d'application d'une fiche** : au plus 2 actions visibles (ex. Modifier + menu ⋮). Les actions rares ou
   destructrices (Supprimer) vont dans le menu ⋮.
+- **Couverture d'une fiche** : en lecture, un appui l'ouvre en plein écran (`CoverViewer.svelte`, fond `--md-scrim`,
+  icônes `--on-scrim`) avec zoom : pincement et double appui sur téléphone ; molette, double clic, boutons + / −
+  et touches + − 0 sur ordinateur. La changer (photo) se fait en mode **Modifier** (pastille appareil photo) ou par
+  le menu ⋮, jamais d'un simple appui en lecture.
 - **Texte long** (résumé) : 4 lignes maximum, puis « Plus ».
 - **Listes de livres** : titre sur 2 lignes au plus (jamais tronqué à 1 ligne sur téléphone), vignette de 48 px de
   large, élément de 88 px. En fin de ligne, seulement ce qui aide à agir : pastille « En cours », coche pour « Lu »,
