@@ -36,6 +36,11 @@ export const ENTRIES: (SettingEntry & { group: GroupId | 'stats' })[] = [
   { group: 'stats', label: 'Statistiques', keywords: ['lus', 'pages', 'auteurs', 'chiffres'] },
   { group: 'apparence', label: 'Thème', keywords: ['clair', 'sombre', 'nuit', 'couleurs', 'mode'] },
   {
+    group: 'apparence',
+    label: 'Afficher les tomes manquants',
+    keywords: ['séries', 'manque', 'trous', 'grisés', 'cacher', 'masquer', 'collection'],
+  },
+  {
     group: 'proprietaires',
     label: 'Propriétaires affichés par défaut',
     keywords: ['filtre', 'moi', 'masquer', 'enfants', 'livres'],
