@@ -301,9 +301,9 @@
     line-clamp: 2;
     -webkit-box-orient: vertical;
   }
-  /* Nom de la série : même taille que le titre, mais plus discret. */
+  /* Nom de la série : première ligne du texte d'appui, même style que les auteurs. */
   .series-name {
-    font: var(--md-body-large);
+    font: var(--md-body-medium);
     color: var(--md-on-surface-variant);
     overflow: hidden;
     text-overflow: ellipsis;
