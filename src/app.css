@@ -467,6 +467,12 @@ textarea:focus {
   padding-left: 8px;
 }
 
+/* La coche de Material Symbols est plus basse que large : à 18 px elle paraît plus petite que les autres
+   icônes de puce (croix, flèche). On l'agrandit sans changer la place qu'elle occupe. */
+.chip.on > .icon:first-child {
+  transform: scale(1.2);
+}
+
 /* ---------- Bouton segmenté ---------- */
 
 .segmented {
