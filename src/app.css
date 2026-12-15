@@ -464,13 +464,7 @@ textarea:focus {
   background: var(--md-secondary-container);
   border-color: transparent;
   color: var(--md-on-secondary-container);
-  padding-left: 8px;
-}
-
-/* La coche de Material Symbols est plus basse que large : à 18 px elle paraît plus petite que les autres
-   icônes de puce (croix, flèche). On l'agrandit sans changer la place qu'elle occupe. */
-.chip.on > .icon:first-child {
-  transform: scale(1.2);
+  /* Même marge gauche que les puces à icône inactives (« Effacer ») : 16 px avant la coche. */
 }
 
 /* ---------- Bouton segmenté ---------- */
