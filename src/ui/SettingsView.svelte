@@ -96,17 +96,20 @@
       </div>
     {/if}
   {:else}
+    <!-- Ordre façon Android : réglages d'usage, puis données, Statistiques et À propos en bas. -->
     <ul class="list groups">
-      <li>
-        <a class="list-item ripple" href="#/stats">
-          <span class="badge"><Icon name="stats" /></span>
-          <span class="text">
-            <span class="headline">Statistiques</span>
-            <span class="supporting">Lus, pages, auteurs, séries, ajouts par mois</span>
-          </span>
-        </a>
-      </li>
       {#each GROUPS as g (g.id)}
+        {#if g.id === 'a-propos'}
+          <li>
+            <a class="list-item ripple" href="#/stats">
+              <span class="badge"><Icon name="stats" /></span>
+              <span class="text">
+                <span class="headline">Statistiques</span>
+                <span class="supporting">Lus, pages, auteurs, séries, ajouts par mois</span>
+              </span>
+            </a>
+          </li>
+        {/if}
         <li>
           <a class="list-item ripple" href="#/reglages/{g.id}">
             <span class="badge"><Icon name={g.icon} /></span>
