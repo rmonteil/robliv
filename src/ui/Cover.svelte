@@ -3,13 +3,23 @@
   import type { Book } from '../core/types'
   import { rememberCover } from '../db/books'
 
-  let { book, size = 'md' }: { book: Book; size?: 'sm' | 'md' | 'lg' } = $props()
+  let {
+    book,
+    size = 'md',
+    shown = $bindable(),
+  }: {
+    book: Book
+    size?: 'sm' | 'md' | 'lg'
+    /** Adresse de l'image réellement affichée (undefined tant qu'aucune n'a chargé). */
+    shown?: string
+  } = $props()
   const sources = $derived(coverCandidates(book))
   let attempt = $state(0)
   const src = $derived(sources[attempt])
   $effect.pre(() => {
     void sources
     attempt = 0
+    shown = undefined
   })
 
   function loaded(e: Event) {
@@ -18,6 +28,7 @@
       attempt++
       return
     }
+    shown = src
     // Couverture trouvée par repli : mémorisée sur le livre (et donc synchronisée).
     if (src && src !== book.coverUrl && !book.coverUrl?.startsWith('data:')) {
       void rememberCover(book.id, src)
