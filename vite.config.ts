@@ -53,6 +53,6 @@ export default defineConfig({
     }),
   ],
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'auth-worker/**/*.test.ts'],
   },
 })

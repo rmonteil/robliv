@@ -28,6 +28,7 @@ Secrets GitHub pour l'APK signé : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_
 
 - `src/core/` : logique métier sans interface (ISBN, modèle, séries, fusion), testée avec Vitest.
 - `src/` : interface Svelte 5.
+- `auth-worker/` : serveur de jetons Google (Cloudflare Worker) pour garder la session web ; voir son README.
 
 ## Déploiement
 
