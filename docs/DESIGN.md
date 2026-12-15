@@ -183,7 +183,7 @@ Utiliser les composants et classes existants avant d'en créer de nouveaux.
 | Choix dans une liste courte  | `<Menu>` (tri) ; `select` natif seulement dans un formulaire                                                        |
 | Confirmation                 | `<Dialog>` : titre en question, actions texte « Annuler » / verbe précis                                            |
 | Message bref, annulation     | `showSnackbar({ text, action, onAction })`                                                                          |
-| Section de réglages          | `h2.section-title` puis un bloc                                                                                     |
+| Section de réglages          | `h2.section-title` puis `.settings-block` (voir « Réglages » ci-dessous)                                            |
 | État vide                    | Icône 48 px, titre `title-medium`, phrase d'aide, une action                                                        |
 | Sélection multiple           | `Selection` (`lib/selection.svelte.ts`) + `use:longpress` sur l'élément + `<BatchBar>` à la place de la barre d'app |
 
@@ -211,6 +211,24 @@ Règles :
   rien pour « À lire ». Pas de texte de statut répété sur chaque ligne.
 - **Couverture absente** : afficher le titre (et l'auteur) sur une couverture teintée, pas des initiales, sauf en
   vignette (`sm`) où il n'y a pas la place.
+
+### Réglages
+
+Organisés comme les Paramètres d'Android : l'onglet Réglages est une liste de sous-menus (icône dans un disque
+`secondary-container`, titre, résumé de l'état actuel sur une ligne) avec une barre de recherche en haut.
+Chaque sous-menu est un écran enfant `/reglages/<id>` (`src/ui/settings/`), avec flèche de retour.
+
+- **DOIT** : un nouveau réglage va dans le sous-menu qui lui correspond (pas directement dans l'onglet) et
+  s'ajoute à `ENTRIES` dans `src/ui/settings/catalog.ts` pour être trouvé par la recherche.
+- Un nouveau sous-menu s'ajoute à `GROUPS` (icône, titre), à `SettingsPage.svelte` et reçoit un résumé dans
+  `SettingsView.svelte`. Rester sous 8 à 10 sous-menus.
+- La recherche ne cherche que les libellés et mots-clés de `ENTRIES` ; un résultat ouvre le sous-menu.
+
+### Filtre propriétaire
+
+La puce « Propriétaire » (`OwnerFilter.svelte`, choix multiple) est la première des filtres de la Bibliothèque
+et figure aussi sur les Séries ; le filtre est commun aux deux onglets. À l'ouverture de l'app il reprend le
+réglage « Affichés par défaut » (Réglages › Propriétaires) ; elle n'est « allumée » que si le filtre en diffère.
 
 ## 7. Spécificités Android
 

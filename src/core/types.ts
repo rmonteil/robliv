@@ -42,6 +42,8 @@ export interface Book extends BookMetadata {
   /** Détection peu sûre, à confirmer d'un geste. */
   seriesToConfirm?: boolean
   status: ReadStatus
+  /** Date à laquelle le livre est passé à « Lu » (bilan mensuel) ; absente pour les anciens. */
+  readAt?: number
   rating?: number
   location?: string
   /** Prêt en cours ; absent = livre à la maison. */

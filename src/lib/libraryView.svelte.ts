@@ -1,4 +1,5 @@
 import type { ReadStatus } from '../core/types'
+import { library, ownersFiltered, setVisibleOwners } from './store.svelte'
 
 export type Sort = 'recent' | 'oldest' | 'title' | 'author' | 'series' | 'status'
 /** Filtre série : toutes, dans une série, sans série, à confirmer, ou l'id d'une série. */
@@ -14,7 +15,6 @@ const saved = localStorage.getItem('robliv.sort') as Sort | null
 export const libraryView = $state({
   query: '',
   status: 'all' as ReadStatus | 'all',
-  owner: 'all' as string,
   series: 'all' as SeriesFilter,
   /** Lieu : 'all', 'none' (non précisé) ou le nom d'un lieu. */
   location: 'all' as string,
@@ -35,7 +35,7 @@ export function setView(view: 'list' | 'grid') {
 export function hasFilters(): boolean {
   return (
     libraryView.status !== 'all' ||
-    libraryView.owner !== 'all' ||
+    ownersFiltered() ||
     libraryView.series !== 'all' ||
     libraryView.location !== 'all' ||
     libraryView.loaned
@@ -43,7 +43,7 @@ export function hasFilters(): boolean {
 }
 export function clearFilters() {
   libraryView.status = 'all'
-  libraryView.owner = 'all'
+  setVisibleOwners([...library.defaultOwners])
   libraryView.series = 'all'
   libraryView.location = 'all'
   libraryView.loaned = false

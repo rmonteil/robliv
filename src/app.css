@@ -530,6 +530,26 @@ textarea:focus {
   color: var(--md-error);
 }
 
+/* Réglages : bloc sous un en-tête de section (texte d'aide, boutons), texte d'introduction. */
+.settings-block {
+  padding: 0 var(--gutter) 16px;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.settings-block p {
+  margin: 0;
+}
+.settings-intro {
+  margin: 0;
+  padding: 0 var(--gutter) 8px;
+}
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Contenu pleine page avec marges latérales. */
 .page {
   padding: 0 var(--gutter);
