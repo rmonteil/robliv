@@ -3,6 +3,7 @@
   import { deleteBook, updateBook } from '../db/books'
   import { autoAssignSeries, confirmSeries, setBookSeries } from '../db/series'
   import { takeCoverPhoto } from '../lib/coverPhoto'
+  import { locationsOf } from '../core/locations'
   import { enrich } from '../lib/enrich'
   import { back } from '../lib/router.svelte'
   import { library, ownerName, seriesOf } from '../lib/store.svelte'
@@ -286,8 +287,17 @@
         </label>
       {/if}
       <label class="field">
-        <span>Emplacement</span>
-        <input value={book.location ?? ''} onchange={text('location')} />
+        <span>Où</span>
+        <input
+          value={book.location ?? ''}
+          list="book-places"
+          placeholder="Ex. chez les parents"
+          autocomplete="off"
+          onchange={text('location')}
+        />
+        <datalist id="book-places">
+          {#each locationsOf(library.allBooks) as p (p.name)}<option value={p.name}></option>{/each}
+        </datalist>
       </label>
       <label class="field wide">
         <span>Notes</span>

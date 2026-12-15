@@ -16,6 +16,8 @@ export const libraryView = $state({
   status: 'all' as ReadStatus | 'all',
   owner: 'all' as string,
   series: 'all' as SeriesFilter,
+  /** Lieu : 'all', 'none' (non précisé) ou le nom d'un lieu. */
+  location: 'all' as string,
   sort: (saved && SORTS.includes(saved) ? saved : 'recent') as Sort,
   view: (localStorage.getItem('robliv.view') === 'grid' ? 'grid' : 'list') as 'list' | 'grid',
 })
@@ -29,10 +31,16 @@ export function setView(view: 'list' | 'grid') {
   localStorage.setItem('robliv.view', view)
 }
 export function hasFilters(): boolean {
-  return libraryView.status !== 'all' || libraryView.owner !== 'all' || libraryView.series !== 'all'
+  return (
+    libraryView.status !== 'all' ||
+    libraryView.owner !== 'all' ||
+    libraryView.series !== 'all' ||
+    libraryView.location !== 'all'
+  )
 }
 export function clearFilters() {
   libraryView.status = 'all'
   libraryView.owner = 'all'
   libraryView.series = 'all'
+  libraryView.location = 'all'
 }

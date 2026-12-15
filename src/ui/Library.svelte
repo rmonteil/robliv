@@ -1,5 +1,6 @@
 <script lang="ts">
   import { matchesSeries, sortBooks } from '../core/librarySort'
+  import { locationsOf, sameLocation } from '../core/locations'
   import { createIndex, searchBooks } from '../core/search'
   import { STATUS_LABELS, type ReadStatus } from '../core/types'
   import {
@@ -57,6 +58,8 @@
     if (v.status !== 'all') list = list.filter((b) => b.status === v.status)
     if (v.owner !== 'all') list = list.filter((b) => ownerOf(b) === v.owner)
     if (v.series !== 'all') list = list.filter((b) => matchesSeries(b, v.series))
+    if (v.location === 'none') list = list.filter((b) => !b.location?.trim())
+    else if (v.location !== 'all') list = list.filter((b) => sameLocation(b.location, v.location))
     // Avec une recherche, l'ordre de pertinence prime.
     return v.query.trim() ? list : sortBooks(list, v.sort, seriesById)
   })
@@ -77,6 +80,12 @@
     ...[...library.series]
       .sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }))
       .map((s) => ({ value: s.id, label: s.name })),
+  ])
+  const places = $derived(locationsOf(library.books))
+  const placeItems = $derived([
+    { value: 'all', label: 'Partout' },
+    { value: 'none', label: 'Lieu non précisé' },
+    ...places.map((p) => ({ value: p.name, label: `${p.name} (${p.count})` })),
   ])
   const seriesChip = $derived(
     v.series === 'all'
@@ -156,6 +165,23 @@
           onselect={(s) => {
             tick()
             v.series = s
+          }}
+        />
+      {/if}
+      {#if places.length}
+        <Menu
+          chip={v.location === 'all'
+            ? 'Où'
+            : v.location === 'none'
+              ? 'Lieu non précisé'
+              : v.location}
+          active={v.location !== 'all'}
+          label="Filtrer par lieu"
+          value={v.location}
+          items={placeItems}
+          onselect={(l) => {
+            tick()
+            v.location = l
           }}
         />
       {/if}
