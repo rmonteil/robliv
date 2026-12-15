@@ -41,7 +41,7 @@
   }
   .flag {
     margin-left: 0.4rem;
-    font-size: 0.75rem;
-    color: var(--accent);
+    font: var(--md-label-medium);
+    color: var(--md-primary);
   }
 </style>

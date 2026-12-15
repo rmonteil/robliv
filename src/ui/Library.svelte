@@ -220,9 +220,9 @@
               </span>
               <div class="text">
                 {#if series}
-                  <!-- Livre d'une série : série / titre du tome (numéro) / auteurs. -->
-                  <span class="headline series-name">{series.name}</span>
-                  <span class="volume">{volumeLabel(book)}</span>
+                  <!-- Livre d'une série : titre du tome (Tnn) / série / auteurs. -->
+                  <span class="headline">{volumeLabel(book)}</span>
+                  <span class="series-name">{series.name}</span>
                   <span class="supporting"><BookMeta {book} hideSeries /></span>
                 {:else}
                   <span class="headline">{book.title || book.isbn13 || 'Sans titre'}</span>
@@ -301,20 +301,13 @@
     line-clamp: 2;
     -webkit-box-orient: vertical;
   }
-  .list .series-name {
-    display: block;
-    -webkit-line-clamp: none;
-    line-clamp: none;
-    white-space: nowrap;
-  }
-  .volume {
+  /* Nom de la série : première ligne du texte d'appui, même style que les auteurs. */
+  .series-name {
     font: var(--md-body-medium);
-    color: var(--md-on-surface);
+    color: var(--md-on-surface-variant);
     overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .badge-reading {
     flex: none;

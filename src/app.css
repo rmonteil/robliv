@@ -464,7 +464,7 @@ textarea:focus {
   background: var(--md-secondary-container);
   border-color: transparent;
   color: var(--md-on-secondary-container);
-  padding-left: 8px;
+  /* Même marge gauche que les puces à icône inactives (« Effacer ») : 16 px avant la coche. */
 }
 
 /* ---------- Bouton segmenté ---------- */
