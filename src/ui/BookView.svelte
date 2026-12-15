@@ -14,6 +14,7 @@
   import { showSnackbar } from '../lib/snackbar.svelte'
   import BookMeta from './BookMeta.svelte'
   import Cover from './Cover.svelte'
+  import CoverViewer from './CoverViewer.svelte'
   import Dialog from './Dialog.svelte'
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
@@ -38,6 +39,9 @@
     return onBack(() => (editing = false))
   })
   let descOpen = $state(false)
+  /** Image de couverture affichée (pour l'ouvrir en plein écran) et visionneuse. */
+  let coverSrc = $state<string>()
+  let viewer = $state(false)
 
   function onMore(v: string) {
     if (v === 'photo') void photo()
@@ -153,6 +157,15 @@
   <p class="page supporting-text">Ce livre n’existe plus.</p>
 {:else if editing}
   <article class="page edit">
+    <button
+      class="cover-button change ripple"
+      onclick={photo}
+      aria-label="Changer la couverture"
+      title="Changer la couverture"
+    >
+      <Cover {book} size="lg" />
+      <span class="badge"><Icon name="camera" /></span>
+    </button>
     <div class="fields">
       <label class="field wide">
         <span>Titre</span>
@@ -245,13 +258,15 @@
 {:else}
   <article class="page">
     <header>
+      <!-- Un seul Cover (pas de bloc #if) : le recréer réinitialiserait l'image affichée. -->
       <button
-        class="cover-button ripple"
-        onclick={photo}
-        aria-label="Photographier la couverture"
-        title="Photographier la couverture"
+        class="cover-button zoom ripple"
+        onclick={() => (viewer = true)}
+        disabled={!coverSrc}
+        aria-label="Agrandir la couverture"
+        title={coverSrc ? 'Agrandir la couverture' : undefined}
       >
-        <Cover {book} size="lg" />
+        <Cover {book} size="lg" bind:shown={coverSrc} />
       </button>
       <div class="head">
         <h1>{book.title || 'Sans titre'}</h1>
@@ -437,6 +452,10 @@
   </article>
 {/if}
 
+{#if coverSrc && book}
+  <CoverViewer bind:open={viewer} src={coverSrc} alt={book.title || 'Couverture'} />
+{/if}
+
 <LoanDialog
   bind:open={loanDialog}
   loan={book?.loan}
@@ -605,6 +624,33 @@
     border-radius: var(--md-shape-xs);
     min-height: 0;
     align-self: flex-start;
+    position: relative;
+  }
+  .cover-button.zoom {
+    cursor: zoom-in;
+  }
+  /* Sans image (couverture teintée), rien à agrandir. */
+  .cover-button:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+  .cover-button.change {
+    display: block;
+    margin: 0 auto 16px;
+  }
+  /* Pastille appareil photo : en mode Modifier, la couverture se change d'un appui. */
+  .badge {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--md-shape-full);
+    display: grid;
+    place-items: center;
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
   }
   /* Tablette et ordinateur : couverture plus grande, infos sur plusieurs colonnes. */
   @media (min-width: 840px) {
