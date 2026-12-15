@@ -8,7 +8,8 @@
   import { success, warning } from '../lib/haptics'
   import { handleBack, setSystemBarsDark } from '../lib/native.svelte'
   import { applyTheme, getTheme } from '../lib/theme'
-  import { replace } from '../lib/router.svelte'
+  import { replace, tab } from '../lib/router.svelte'
+  import { forgetScanned, rememberScanned } from '../lib/scanSession.svelte'
   import Icon from './Icon.svelte'
   import { errorText, ScanError, startScanner, type ScannerHandle } from '../lib/scanner'
   import { library, ownerName } from '../lib/store.svelte'
@@ -51,8 +52,10 @@
       },
       ...entries.filter((e) => e.id !== r.book.id),
     ]
-    if (r.status === 'added') success()
-    else warning()
+    if (r.status === 'added') {
+      rememberScanned(r.book.id)
+      success()
+    } else warning()
     // Un doublon reste signalé plus longtemps, avec un libellé dans le cadre.
     flash = r.status
     clearTimeout(flashTimer)
@@ -85,7 +88,13 @@
 
   async function undo(id: string) {
     await deleteBook(id)
+    forgetScanned(id)
     entries = entries.filter((e) => e.id !== id)
+  }
+
+  /** Fin de la session : retour à la Bibliothèque, où les ajouts sont présentés à part. */
+  function finish() {
+    tab('/')
   }
 
   onMount(async () => {
@@ -211,6 +220,9 @@
     {:else if !error}
       <p class="hint">Visez le code-barre au dos du livre. Les livres s’ajoutent à la chaîne.</p>
     {/if}
+    <button class="primary done" onclick={finish}>
+      <Icon name="check" size={18} />Terminé
+    </button>
   </div>
 </div>
 
@@ -369,6 +381,12 @@
   }
   .photo {
     margin: 4px 0 8px;
+  }
+  /* Action principale de la feuille : finir la session (pleine largeur, 48 dp). */
+  .done {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 16px;
   }
   .frame {
     display: grid;
