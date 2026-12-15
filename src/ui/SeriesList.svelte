@@ -62,9 +62,12 @@
       {#each rows as row (row.series.id)}
         <li>
           <a class="list-item ripple" href="#/serie/{row.series.id}">
+            <!-- Pile de tomes : le premier devant, les suivants décalés derrière. -->
             <div class="covers">
-              {#each row.books.slice(0, 3) as book (book.id)}
-                <Cover {book} size="sm" />
+              {#each row.books.slice(0, 3).reverse() as book, i (book.id)}
+                <span class="stack" style:--i={Math.min(row.books.length, 3) - 1 - i}>
+                  <Cover {book} size="sm" />
+                </span>
               {/each}
             </div>
             <div class="text">
@@ -127,12 +130,16 @@
     min-height: 88px;
   }
   .covers {
-    display: flex;
-    width: 5.2rem;
+    position: relative;
+    width: 64px;
+    height: 72px;
     flex: none;
   }
-  .covers :global(.cover + .cover) {
-    margin-left: -1.5rem;
+  .stack {
+    position: absolute;
+    top: calc(var(--i) * 3px);
+    left: calc(var(--i) * 8px);
+    filter: brightness(calc(1 - var(--i) * 0.12));
   }
   .missing {
     font: var(--md-body-medium);
