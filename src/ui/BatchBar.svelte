@@ -8,6 +8,7 @@
   import { showSnackbar } from '../lib/snackbar.svelte'
   import { library, ownerName } from '../lib/store.svelte'
   import Dialog from './Dialog.svelte'
+  import { locationsOf } from '../core/locations'
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
   import TopAppBar from './TopAppBar.svelte'
@@ -21,6 +22,21 @@
   let seriesDialog = $state(false)
   let seriesName = $state('')
   let deleteDialog = $state(false)
+  let placeDialog = $state(false)
+  let placeName = $state('')
+  const places = $derived(locationsOf(library.allBooks))
+
+  async function clearPlace() {
+    placeDialog = false
+    await apply({ location: undefined }, `${plural(n)} : lieu retiré`)
+  }
+  async function submitPlace(e: Event) {
+    e.preventDefault()
+    const name = placeName.trim()
+    if (!name) return
+    placeDialog = false
+    await apply({ location: name }, `${plural(n)} : ${name}`)
+  }
 
   // Le retour Android quitte le mode sélection au lieu de changer d'écran.
   $effect(() => {
@@ -101,6 +117,7 @@
       icon="more"
       label="Autres actions"
       items={[
+        { value: 'place', label: 'Changer le lieu…' },
         { value: 'series', label: 'Ajouter à une série…' },
         { value: 'delete', label: 'Supprimer…' },
       ]}
@@ -108,6 +125,9 @@
         if (v === 'series') {
           seriesName = ''
           seriesDialog = true
+        } else if (v === 'place') {
+          placeName = ''
+          placeDialog = true
         } else deleteDialog = true
       }}
     />
@@ -128,6 +148,30 @@
     <button class="text" onclick={() => (seriesDialog = false)}>Annuler</button>
     <button class="text" type="submit" form="batch-series" disabled={!seriesName.trim()}>
       Ajouter
+    </button>
+  {/snippet}
+</Dialog>
+
+<Dialog bind:open={placeDialog} title="Où sont ces livres ?">
+  <form id="batch-place" onsubmit={submitPlace}>
+    <label class="field">
+      <span>Lieu</span>
+      <input
+        bind:value={placeName}
+        list="batch-places"
+        placeholder="Ex. maison de campagne"
+        autocomplete="off"
+      />
+    </label>
+    <datalist id="batch-places">
+      {#each places as p (p.name)}<option value={p.name}></option>{/each}
+    </datalist>
+  </form>
+  {#snippet actions()}
+    <button class="text" onclick={clearPlace}>Retirer</button>
+    <button class="text" onclick={() => (placeDialog = false)}>Annuler</button>
+    <button class="text" type="submit" form="batch-place" disabled={!placeName.trim()}>
+      Enregistrer
     </button>
   {/snippet}
 </Dialog>

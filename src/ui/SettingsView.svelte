@@ -17,7 +17,41 @@
   ]
   import { library, ownerOf, setVisibleOwners } from '../lib/store.svelte'
   import { addOwner, deleteOwner, renameOwner } from '../db/owners'
+  import { restoreBooks, updateBooks } from '../db/books'
+  import { locationsOf, sameLocation } from '../core/locations'
   import { ME_ID, type Owner } from '../core/types'
+
+  // Lieux (« Où ») : renommer ou retirer un lieu sur tous ses livres.
+  const places = $derived(locationsOf(library.allBooks))
+  let placeEditing = $state<string | null>(null)
+  let placeInput = $state('')
+  let placeDialog = $state(false)
+  const placeIds = (name: string) =>
+    library.allBooks.filter((b) => sameLocation(b.location, name)).map((b) => b.id)
+  async function renamePlace(e: Event) {
+    e.preventDefault()
+    const from = placeEditing
+    const to = placeInput.trim()
+    placeDialog = false
+    if (!from || !to || to === from) return
+    const before = await updateBooks(placeIds(from), { location: to })
+    showSnackbar({
+      text: `« ${from} » renommé en « ${to} »`,
+      action: 'Annuler',
+      onAction: () => void restoreBooks(before),
+    })
+  }
+  async function removePlace() {
+    const from = placeEditing
+    placeDialog = false
+    if (!from) return
+    const before = await updateBooks(placeIds(from), { location: undefined })
+    showSnackbar({
+      text: `Lieu « ${from} » retiré de ${before.length} livre(s)`,
+      action: 'Annuler',
+      onAction: () => void restoreBooks(before),
+    })
+  }
 
   // Propriétaires : création, renommage, suppression, choix de ceux affichés.
   let ownerDialog = $state(false)
@@ -183,6 +217,40 @@
     </button>
   </div>
 
+  <h2 class="section-title">Lieux</h2>
+  {#if places.length}
+    <ul class="list owners">
+      {#each places as p (p.name)}
+        <li>
+          <span class="list-item">
+            <Icon name="place" />
+            <span class="text">
+              <span class="headline">{p.name}</span>
+              <span class="supporting">{p.count} livre{p.count > 1 ? 's' : ''}</span>
+            </span>
+          </span>
+          <button
+            class="icon-button"
+            aria-label="Modifier {p.name}"
+            title="Modifier"
+            onclick={() => {
+              placeEditing = p.name
+              placeInput = p.name
+              placeDialog = true
+            }}
+          >
+            <Icon name="edit" />
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="supporting-text intro">
+      Indiquez où se trouve un livre (chez les parents, maison de campagne…) dans le champ « Où » de
+      sa fiche, ou pour plusieurs livres à la fois après un appui long.
+    </p>
+  {/if}
+
   <h2 class="section-title">Synchronisation Google Drive</h2>
   <div class="block">
     {#if !sync.available}
@@ -289,6 +357,22 @@
     <button class="text" onclick={() => (ownerDialog = false)}>Annuler</button>
     <button class="text" type="submit" form="owner-form" disabled={!ownerNameInput.trim()}>
       {editing ? 'Renommer' : 'Ajouter'}
+    </button>
+  {/snippet}
+</Dialog>
+
+<Dialog bind:open={placeDialog} title="Modifier le lieu">
+  <form id="place-form" onsubmit={renamePlace}>
+    <label class="field">
+      <span>Nom du lieu</span>
+      <input bind:value={placeInput} autocomplete="off" />
+    </label>
+  </form>
+  {#snippet actions()}
+    <button class="text" onclick={removePlace}>Retirer des livres</button>
+    <button class="text" onclick={() => (placeDialog = false)}>Annuler</button>
+    <button class="text" type="submit" form="place-form" disabled={!placeInput.trim()}>
+      Renommer
     </button>
   {/snippet}
 </Dialog>
