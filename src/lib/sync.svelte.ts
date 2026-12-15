@@ -5,7 +5,10 @@ import {
   authConfigured,
   forgetToken,
   getAccessToken,
+  preloadWebAuth,
+  renewWebTokenSilently,
   signOutGoogle,
+  webTokenNeedsRenewal,
 } from '../sync/auth'
 import { AuthError, googleDrive } from '../sync/drive'
 import { resetSyncState, syncOnce } from '../sync/engine'
@@ -103,6 +106,7 @@ export async function connectDrive(): Promise<void> {
   }
   localStorage.setItem(CONNECTED_KEY, '1')
   sync.connected = true
+  preloadWebAuth()
   await syncNow(true)
 }
 
@@ -116,13 +120,29 @@ export async function disconnectDrive(): Promise<void> {
   Object.assign(sync, { connected: false, status: 'off', lastSync: 0, error: '' })
 }
 
+/**
+ * Web : Google ne renouvelle le jeton (1 h) que depuis un geste. Au premier appui quand il
+ * expire bientôt, on le renouvelle sans rien demander, avant que la session n'apparaisse expirée.
+ */
+function onGesture(): void {
+  if (!sync.connected || !webTokenNeedsRenewal()) return
+  void renewWebTokenSilently().then((ok) => {
+    if (ok && sync.status === 'needs-auth') void syncNow()
+  })
+}
+
 let started = false
 
 /** Déclencheurs automatiques : modification locale, retour en ligne, retour sur l'app, minuterie. */
 export function startSync(): void {
   if (started || !authConfigured) return
   started = true
-  if (sync.connected) sync.status = 'idle'
+  if (sync.connected) {
+    sync.status = 'idle'
+    preloadWebAuth()
+  }
+  // Phase de capture : l'appui compte même si le composant arrête sa propagation.
+  document.addEventListener('click', onGesture, true)
 
   liveQuery(() => db.outbox.count()).subscribe({
     next: (n) => {
