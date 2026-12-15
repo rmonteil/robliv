@@ -271,7 +271,7 @@ export function formatRanges(nums: number[]): string {
 }
 
 /**
- * Deuxième ligne d'un livre de série dans la bibliothèque : « Titre du tome (n) ».
+ * Deuxième ligne d'un livre de série dans la bibliothèque : « Titre du tome (T01) ».
  * Sans titre : « Tome n » ; sans numéro : le titre seul.
  */
 export function volumeLabel(book: {
@@ -282,5 +282,5 @@ export function volumeLabel(book: {
   const n = book.seriesNumber
   const title = book.title?.trim()
   if (!title) return n !== undefined ? `Tome ${n}` : book.isbn13 || 'Sans titre'
-  return n !== undefined ? `${title} (${n})` : title
+  return n !== undefined ? `${title} (T${String(n).padStart(2, '0')})` : title
 }

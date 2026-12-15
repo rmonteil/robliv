@@ -170,8 +170,12 @@ describe('tomes manquants', () => {
 describe('volumeLabel', () => {
   it('ajoute le numéro entre parenthèses', () => {
     expect(volumeLabel({ title: 'Le Secret de la Licorne', seriesNumber: 11 })).toBe(
-      'Le Secret de la Licorne (11)',
+      'Le Secret de la Licorne (T11)',
     )
+  })
+  it('numéro sur deux chiffres au moins', () => {
+    expect(volumeLabel({ title: 'La Serpe d’or', seriesNumber: 2 })).toBe('La Serpe d’or (T02)')
+    expect(volumeLabel({ title: 'X', seriesNumber: 112 })).toBe('X (T112)')
   })
   it('sans numéro, le titre seul', () => {
     expect(volumeLabel({ title: 'Hors-série' })).toBe('Hors-série')

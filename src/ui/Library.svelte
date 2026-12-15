@@ -306,9 +306,11 @@
     -webkit-line-clamp: none;
     line-clamp: none;
     white-space: nowrap;
+    /* La série reste discrète : le titre du tome est l'information principale. */
+    color: var(--md-on-surface-variant);
   }
   .volume {
-    font: var(--md-body-medium);
+    font: var(--md-body-large);
     color: var(--md-on-surface);
     overflow: hidden;
     display: -webkit-box;

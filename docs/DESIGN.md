@@ -213,8 +213,9 @@ Règles :
 - **Listes de livres** : titre sur 2 lignes au plus (jamais tronqué à 1 ligne sur téléphone), vignette de 48 px de
   large, élément de 88 px. En fin de ligne, seulement ce qui aide à agir : pastille « En cours », coche pour « Lu »,
   rien pour « À lire ». Pas de texte de statut répété sur chaque ligne.
-  Un livre d'une série s'affiche sur 3 lignes : nom de la série (1 ligne), titre du tome suivi de son numéro
-  entre parenthèses (2 lignes au plus), auteurs.
+  Un livre d'une série s'affiche sur 3 lignes : nom de la série (1 ligne, même taille mais en
+  `--md-on-surface-variant`), titre du tome mis en avant (`--md-on-surface`) suivi de son numéro
+  sur deux chiffres entre parenthèses, « (T02) » (2 lignes au plus), auteurs.
 - **Couverture absente** : afficher le titre (et l'auteur) sur une couverture teintée, pas des initiales, sauf en
   vignette (`sm`) où il n'y a pas la place.
 
