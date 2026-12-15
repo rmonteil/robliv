@@ -20,6 +20,7 @@
   import Menu from './Menu.svelte'
   import { onBack } from '../lib/native.svelte'
   import TopAppBar from './TopAppBar.svelte'
+  import { tick as nextFrame } from 'svelte'
 
   let { id }: { id: string } = $props()
   const book = $derived(library.allBooks.find((b) => b.id === id))
@@ -38,6 +39,14 @@
     if (!editing) return
     return onBack(() => (editing = false))
   })
+  /** Champ « Où » du mode Modifier, pour y aller directement depuis la fiche. */
+  let placeInput = $state<HTMLInputElement>()
+  async function editPlace() {
+    editing = true
+    await nextFrame()
+    placeInput?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    placeInput?.focus({ preventScroll: true })
+  }
   let descOpen = $state(false)
   /** Image de couverture affichée (pour l'ouvrir en plein écran) et visionneuse. */
   let coverSrc = $state<string>()
@@ -236,6 +245,7 @@
       <label class="field wide">
         <span>Où</span>
         <input
+          bind:this={placeInput}
           value={book.location ?? ''}
           list="book-places"
           placeholder="Ex. chez les parents"
@@ -383,7 +393,7 @@
         </button>
       {/if}
 
-      <button class="list-item ripple" onclick={() => (editing = true)}>
+      <button class="list-item ripple" onclick={editPlace}>
         <Icon name="place" />
         <span class="text">
           <span class="headline">{book.location || 'Où est ce livre ?'}</span>

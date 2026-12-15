@@ -176,6 +176,7 @@ Utiliser les composants et classes existants avant d'en créer de nouveaux.
 | Bouton icône                 | `button.icon-button` avec `aria-label` (cible 48 px)                                                                |
 | Choix exclusif 2–5 options   | `.segmented` (thème, statut de lecture)                                                                             |
 | Filtre                       | `button.chip` (+ `.on` et icône `check` quand actif), en ligne défilante                                            |
+| Filtre à plusieurs valeurs   | `<Menu chip=… active=…>` : une seule puce déroulante (statut, série, lieux) plutôt qu'une puce par valeur           |
 | Liste                        | `ul.list` > `a.list-item.ripple` avec `.headline`, `.supporting`, `.trailing`                                       |
 | Réglage oui/non              | `<input type="checkbox" role="switch" class="switch">` en fin de ligne, jamais une case à cocher du navigateur      |
 | Champ                        | `<label class="field"><span>Libellé</span><input /></label>`                                                        |
