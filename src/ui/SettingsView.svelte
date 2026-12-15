@@ -7,6 +7,9 @@
   import { getTheme, setTheme, type Theme } from '../lib/theme'
   import Dialog from './Dialog.svelte'
   import Icon from './Icon.svelte'
+  import type { IconName } from './icons'
+  import { saveTextFile } from '../lib/saveFile'
+  import { toLibibCsv, toSpreadsheetCsv } from '../core/exportFormats'
   import TopAppBar from './TopAppBar.svelte'
 
   let theme = $state<Theme>(getTheme())
@@ -112,14 +115,46 @@
     return new Date(t).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
   }
 
-  async function doExport() {
-    const data = await exportLibrary()
-    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `robliv-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
+  let exportDialog = $state(false)
+  type ExportFormat = 'libib' | 'sheet' | 'json'
+  const EXPORTS: { id: ExportFormat; title: string; detail: string; icon: IconName }[] = [
+    {
+      id: 'sheet',
+      title: 'Tableur (CSV)',
+      detail: 'Excel, LibreOffice, Google Sheets',
+      icon: 'table',
+    },
+    { id: 'libib', title: 'Libib (CSV)', detail: 'Réimportable dans Libib', icon: 'file' },
+    {
+      id: 'json',
+      title: 'Sauvegarde Robliv (JSON)',
+      detail: 'Tout, réimportable ici',
+      icon: 'download',
+    },
+  ]
+  async function doExport(format: ExportFormat) {
+    exportDialog = false
+    const day = new Date().toISOString().slice(0, 10)
+    const books = library.allBooks
+    const ctx = { series: library.series, owners: library.owners }
+    try {
+      const saved =
+        format === 'json'
+          ? await saveTextFile(
+              `robliv-${day}.json`,
+              JSON.stringify(await exportLibrary()),
+              'application/json',
+            )
+          : format === 'libib'
+            ? await saveTextFile(`robliv-libib-${day}.csv`, toLibibCsv(books, ctx), 'text/csv')
+            : await saveTextFile(`robliv-${day}.csv`, toSpreadsheetCsv(books, ctx), 'text/csv')
+      if (saved)
+        showSnackbar(
+          `${books.length} livre${books.length > 1 ? 's' : ''} exporté${books.length > 1 ? 's' : ''}`,
+        )
+    } catch (e) {
+      showSnackbar(`Export impossible : ${(e as Error)?.message ?? e}`)
+    }
   }
 
   let libibMessage = $state('')
@@ -294,7 +329,9 @@
       une copie de temps en temps si vous le souhaitez.
     </p>
     <div class="actions">
-      <button onclick={doExport}><Icon name="download" size={18} />Exporter (JSON)</button>
+      <button onclick={() => (exportDialog = true)}>
+        <Icon name="download" size={18} />Exporter…
+      </button>
       <label class="button">
         <Icon name="upload" size={18} />Importer…
         <input type="file" accept="application/json,.json" onchange={doImport} hidden />
@@ -360,6 +397,25 @@
   {/snippet}
 </Dialog>
 
+<Dialog bind:open={exportDialog} title="Exporter la bibliothèque">
+  <ul class="list export-list">
+    {#each EXPORTS as f (f.id)}
+      <li>
+        <button class="list-item ripple" onclick={() => doExport(f.id)}>
+          <Icon name={f.icon} />
+          <span class="text">
+            <span class="headline">{f.title}</span>
+            <span class="supporting">{f.detail}</span>
+          </span>
+        </button>
+      </li>
+    {/each}
+  </ul>
+  {#snippet actions()}
+    <button class="text" onclick={() => (exportDialog = false)}>Annuler</button>
+  {/snippet}
+</Dialog>
+
 <Dialog bind:open={placeDialog} title="Modifier le lieu">
   <form id="place-form" onsubmit={renamePlace}>
     <label class="field">
@@ -408,6 +464,12 @@
   }
   .block p {
     margin: 0;
+  }
+  .export-list {
+    margin: 0 -24px;
+  }
+  .export-list .list-item {
+    padding-inline: 24px;
   }
   .segmented {
     max-width: 28rem;
