@@ -411,6 +411,42 @@ textarea:focus {
   color: var(--md-primary);
 }
 
+/* ---------- Barre de recherche (dans la TopAppBar) ----------
+   Pilule de 56 px, mêmes marges à gauche et à droite (12 px du bord de l'écran ou du volet),
+   identique sur Bibliothèque, Séries et Réglages. Icônes de fin éventuelles dans le <label>. */
+.search-bar {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  /* La rangée a 16 px de marge à gauche, 4 px à droite : on ramène les deux côtés à 12 px. */
+  margin: 0 8px 0 -4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 16px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface-variant);
+  cursor: text;
+}
+.search-bar input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  border: none;
+  padding: 0 16px 0 8px;
+  background: none;
+  box-shadow: none;
+}
+/* Avec des icônes de fin (tri, affichage, effacer), ce sont elles qui font la marge de droite. */
+.search-bar input:not(:last-child) {
+  padding-right: 0;
+}
+.search-bar input::-webkit-search-cancel-button {
+  display: none;
+}
+
 /* ---------- Chips (filtre) ---------- */
 
 .chip {

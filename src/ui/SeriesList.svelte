@@ -44,7 +44,7 @@
 </script>
 
 <TopAppBar>
-  <label class="search">
+  <label class="search-bar">
     <Icon name="search" />
     <input type="search" bind:value={query} placeholder="Rechercher une série" />
   </label>
@@ -118,30 +118,6 @@
     background: var(--md-tertiary-container);
     color: var(--md-on-tertiary-container);
     font: var(--md-label-medium);
-  }
-  .search {
-    flex: 1;
-    min-width: 0;
-    height: 56px;
-    margin: 0 12px 0 -4px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding-left: 16px;
-    border-radius: var(--md-shape-full);
-    background: var(--md-surface-container-high);
-    color: var(--md-on-surface-variant);
-    cursor: text;
-  }
-  .search input {
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    height: 100%;
-    border: none;
-    padding: 0 16px 0 8px;
-    background: none;
-    box-shadow: none;
   }
   .count {
     font: var(--md-label-medium);
