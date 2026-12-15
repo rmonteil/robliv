@@ -15,6 +15,7 @@
   import SeriesDetail from './ui/SeriesDetail.svelte'
   import SeriesList from './ui/SeriesList.svelte'
   import SettingsView from './ui/SettingsView.svelte'
+  import StatsView from './ui/StatsView.svelte'
   import Snackbar from './ui/Snackbar.svelte'
 
   const bookId = $derived(route.path.match(/^\/livre\/(.+)$/)?.[1])
@@ -23,6 +24,7 @@
     '/ajouter': 'add',
     '/reglages': 'settings',
     '/series': 'series',
+    '/stats': 'stats',
   }
   const seriesId = $derived(route.path.match(/^\/serie\/(.+)$/)?.[1])
   const section = $derived(bookId ? 'book' : seriesId ? 'serie' : (routes[route.path] ?? 'library'))
@@ -33,7 +35,7 @@
   const DESTINATIONS: { path: string; label: string; icon: IconName; on: string[] }[] = [
     { path: '/', label: 'Bibliothèque', icon: 'library', on: ['library', 'book'] },
     { path: '/series', label: 'Séries', icon: 'series', on: ['series', 'serie'] },
-    { path: '/reglages', label: 'Réglages', icon: 'settings', on: ['settings'] },
+    { path: '/reglages', label: 'Réglages', icon: 'settings', on: ['settings', 'stats'] },
   ]
 
   /** FAB étendu en haut de liste, réduit à son icône quand on défile vers le bas (comme Gmail). */
@@ -93,6 +95,8 @@
         <ScanView />
       {:else if section === 'add'}
         <AddView />
+      {:else if section === 'stats'}
+        <StatsView />
       {:else if section === 'settings'}
         <SettingsView />
       {:else}

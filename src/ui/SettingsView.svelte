@@ -193,6 +193,19 @@
 <TopAppBar title="Réglages" />
 
 <section>
+  <ul class="list">
+    <li>
+      <a class="list-item ripple" href="#/stats">
+        <Icon name="stats" />
+        <span class="text">
+          <span class="headline">Statistiques</span>
+          <span class="supporting">Lus, pages, auteurs, séries, ajouts par mois</span>
+        </span>
+        <Icon name="chevron" />
+      </a>
+    </li>
+  </ul>
+
   <h2 class="section-title">Apparence</h2>
   <div class="block">
     <div class="segmented" role="radiogroup" aria-label="Thème">
