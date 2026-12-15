@@ -94,4 +94,23 @@ describe('actions groupées', () => {
     expect(after.map((x) => x.status).sort()).toEqual(['reading', 'to-read'])
     expect(after.every((x) => x.updatedAt >= before[0].updatedAt)).toBe(true)
   })
+
+  it('renomme plusieurs livres puis annule', async () => {
+    const { renameBooks, restoreBooks } = await import('./books')
+    const db = new RoblivDB(`t-${Math.random()}`)
+    const a = await addBook({ title: 'A' }, db)
+    const b = await addBook({ title: 'B' }, db)
+    const before = await renameBooks(
+      [
+        { id: a.id, title: 'Série 1 - A' },
+        { id: b.id, title: 'B' },
+      ],
+      db,
+    )
+    expect(before.map((x) => x.id)).toEqual([a.id])
+    expect((await db.books.get(a.id))?.title).toBe('Série 1 - A')
+    expect(await db.outbox.get(`books:${a.id}`)).toBeTruthy()
+    await restoreBooks(before, db)
+    expect((await db.books.get(a.id))?.title).toBe('A')
+  })
 })

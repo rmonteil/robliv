@@ -103,6 +103,26 @@ export async function updateBooks(
   })
 }
 
+/**
+ * Donne un nouveau titre à plusieurs livres (harmonisation d'une série). Renvoie leur état
+ * d'avant, pour pouvoir annuler avec restoreBooks().
+ */
+export async function renameBooks(
+  titles: { id: string; title: string }[],
+  db: RoblivDB = defaultDb,
+): Promise<Book[]> {
+  const at = now()
+  const next = new Map(titles.map((t) => [t.id, t.title.trim()]))
+  return db.transaction('rw', db.books, db.outbox, async () => {
+    const before = (await db.books.bulkGet([...next.keys()])).filter(
+      (b): b is Book => !!b && !!next.get(b.id) && next.get(b.id) !== b.title,
+    )
+    await db.books.bulkPut(before.map((b) => ({ ...b, title: next.get(b.id)!, updatedAt: at })))
+    for (const b of before) await touch(db, b.id, at)
+    return before
+  })
+}
+
 /** Remet des livres dans l'état capturé par updateBooks() (bouton « Annuler »). */
 export async function restoreBooks(before: Book[], db: RoblivDB = defaultDb): Promise<void> {
   const at = now()

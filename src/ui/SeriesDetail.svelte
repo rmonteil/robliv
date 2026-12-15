@@ -9,6 +9,7 @@
   import Cover from './Cover.svelte'
   import Icon from './Icon.svelte'
   import TopAppBar from './TopAppBar.svelte'
+  import SeriesTitles from './SeriesTitles.svelte'
   import BatchBar from './BatchBar.svelte'
   import { tick as haptic } from '../lib/haptics'
   import { longpress } from '../lib/longpress'
@@ -49,6 +50,8 @@
       .sort((a, b) => fold(a.name).localeCompare(fold(b.name), 'fr')),
   )
   let mergeTarget = $state('')
+  /** Écran « Harmoniser les titres » ouvert par-dessus la fiche. */
+  let renaming = $state(false)
 
   // Tomes parus trouvés à la BnF (alerte « nouveaux tomes »).
   const fresh = $derived(series ? pendingVolumes(series, library.allBooks) : [])
@@ -106,7 +109,9 @@
   ]
 </script>
 
-{#if selection.active}
+{#if renaming && series}
+  <SeriesTitles {series} {books} onclose={() => (renaming = false)} />
+{:else if selection.active}
   <BatchBar {selection} all={books.map((b) => b.id)} />
 {:else}
   <TopAppBar back title={series?.name ?? ''}>
@@ -129,11 +134,23 @@
           <Icon name={seriesView.showMissing ? 'visibility' : 'visibility-off'} />
         </button>
       {/if}
+      {#if books.length > 1}
+        <button
+          class="icon-button"
+          aria-label="Harmoniser les titres"
+          title="Harmoniser les titres"
+          onclick={() => (renaming = true)}
+        >
+          <Icon name="edit-note" />
+        </button>
+      {/if}
     {/snippet}
   </TopAppBar>
 {/if}
 
-{#if !library.ready}
+{#if renaming && series}
+  <!-- Écran d'harmonisation des titres affiché à la place de la fiche. -->
+{:else if !library.ready}
   <p></p>
 {:else if !series}
   <p class="page supporting-text">Cette série n’existe plus.</p>
