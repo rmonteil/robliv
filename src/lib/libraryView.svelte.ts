@@ -18,6 +18,8 @@ export const libraryView = $state({
   series: 'all' as SeriesFilter,
   /** Lieu : 'all', 'none' (non précisé) ou le nom d'un lieu. */
   location: 'all' as string,
+  /** Seulement les livres prêtés. */
+  loaned: false,
   sort: (saved && SORTS.includes(saved) ? saved : 'recent') as Sort,
   view: (localStorage.getItem('robliv.view') === 'grid' ? 'grid' : 'list') as 'list' | 'grid',
 })
@@ -35,7 +37,8 @@ export function hasFilters(): boolean {
     libraryView.status !== 'all' ||
     libraryView.owner !== 'all' ||
     libraryView.series !== 'all' ||
-    libraryView.location !== 'all'
+    libraryView.location !== 'all' ||
+    libraryView.loaned
   )
 }
 export function clearFilters() {
@@ -43,4 +46,5 @@ export function clearFilters() {
   libraryView.owner = 'all'
   libraryView.series = 'all'
   libraryView.location = 'all'
+  libraryView.loaned = false
 }

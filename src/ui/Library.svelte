@@ -1,5 +1,6 @@
 <script lang="ts">
   import { matchesSeries, sortBooks } from '../core/librarySort'
+  import { loanedBooks } from '../core/loans'
   import { locationsOf, sameLocation } from '../core/locations'
   import { createIndex, searchBooks } from '../core/search'
   import { STATUS_LABELS, type ReadStatus } from '../core/types'
@@ -58,10 +59,11 @@
     if (v.status !== 'all') list = list.filter((b) => b.status === v.status)
     if (v.owner !== 'all') list = list.filter((b) => ownerOf(b) === v.owner)
     if (v.series !== 'all') list = list.filter((b) => matchesSeries(b, v.series))
+    if (v.loaned) list = loanedBooks(list)
     if (v.location === 'none') list = list.filter((b) => !b.location?.trim())
     else if (v.location !== 'all') list = list.filter((b) => sameLocation(b.location, v.location))
-    // Avec une recherche, l'ordre de pertinence prime.
-    return v.query.trim() ? list : sortBooks(list, v.sort, seriesById)
+    // Avec une recherche, l'ordre de pertinence prime ; les prêts restent triés par retour.
+    return v.query.trim() || v.loaned ? list : sortBooks(list, v.sort, seriesById)
   })
 
   const SORT_LABELS: Record<Sort, string> = {
@@ -82,6 +84,7 @@
       .map((s) => ({ value: s.id, label: s.name })),
   ])
   const places = $derived(locationsOf(library.books))
+  const loanCount = $derived(library.books.filter((b) => b.loan).length)
   const placeItems = $derived([
     { value: 'all', label: 'Partout' },
     { value: 'none', label: 'Lieu non précisé' },
@@ -139,6 +142,18 @@
           {#if v.status === key}<Icon name="check" size={18} />{/if}{label}
         </button>
       {/each}
+      {#if loanCount || v.loaned}
+        <button
+          class="chip"
+          class:on={v.loaned}
+          onclick={() => {
+            tick()
+            v.loaned = !v.loaned
+          }}
+        >
+          {#if v.loaned}<Icon name="check" size={18} />{/if}Prêtés ({loanCount})
+        </button>
+      {/if}
       {#if shownOwners.length > 1}
         <Menu
           chip={v.owner === 'all' ? 'Propriétaire' : ownerName(v.owner)}

@@ -23,6 +23,13 @@ export interface BookMetadata {
   bnfArk?: string
 }
 
+/** Prêt en cours : à qui, depuis quand, et date de retour prévue (dates en ms, à minuit local). */
+export interface Loan {
+  to: string
+  since: number
+  due?: number
+}
+
 export interface Book extends BookMetadata {
   id: string
   isbn13?: string
@@ -37,6 +44,8 @@ export interface Book extends BookMetadata {
   status: ReadStatus
   rating?: number
   location?: string
+  /** Prêt en cours ; absent = livre à la maison. */
+  loan?: Loan
   notes?: string
   /** Propriétaire (voir Owner) ; absent = « moi » (ME_ID). */
   ownerId?: string

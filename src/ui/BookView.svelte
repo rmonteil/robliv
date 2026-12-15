@@ -4,6 +4,9 @@
   import { autoAssignSeries, confirmSeries, setBookSeries } from '../db/series'
   import { takeCoverPhoto } from '../lib/coverPhoto'
   import { locationsOf } from '../core/locations'
+  import { isOverdue, loanDetail } from '../core/loans'
+  import { askReminderPermission } from '../lib/loanReminders.svelte'
+  import LoanDialog from './LoanDialog.svelte'
   import { enrich } from '../lib/enrich'
   import { back } from '../lib/router.svelte'
   import { library, ownerName, seriesOf } from '../lib/store.svelte'
@@ -40,6 +43,25 @@
     editSeries = false
   }
   let refreshing = $state(false)
+
+  let loanDialog = $state(false)
+  function saveLoan(loan: NonNullable<Book['loan']>) {
+    const first = !book?.loan
+    save({ loan })
+    if (loan.due) void askReminderPermission()
+    showSnackbar(first ? `Prêté à ${loan.to}` : 'Prêt modifié')
+  }
+  function returned() {
+    const before = book?.loan
+    if (!before) return
+    tick()
+    save({ loan: undefined })
+    showSnackbar({
+      text: `Rendu par ${before.to}`,
+      action: 'Annuler',
+      onAction: () => save({ loan: before }),
+    })
+  }
 
   function save(changes: Partial<Book>) {
     void updateBook(id, changes)
@@ -215,6 +237,29 @@
       {/if}
     </div>
 
+    <div class="loan">
+      {#if book.loan}
+        {@const late = isOverdue(book.loan)}
+        <div class="list-item">
+          <Icon name="loan" />
+          <span class="text">
+            <span class="headline">Prêté à {book.loan.to}</span>
+            <span class="supporting" class:late>{loanDetail(book.loan)}</span>
+          </span>
+        </div>
+        <div class="series-actions">
+          <button class="tonal" onclick={returned}>
+            <Icon name="check" size={18} />Rendu
+          </button>
+          <button class="text" onclick={() => (loanDialog = true)}>Modifier le prêt</button>
+        </div>
+      {:else}
+        <button class="text add-series" onclick={() => (loanDialog = true)}>
+          <Icon name="loan" size={18} />Prêter…
+        </button>
+      {/if}
+    </div>
+
     {#if book.description}<p class="description">{book.description}</p>{/if}
 
     <div class="fields">
@@ -313,6 +358,13 @@
   </article>
 {/if}
 
+<LoanDialog
+  bind:open={loanDialog}
+  loan={book?.loan}
+  title={book?.loan ? 'Modifier le prêt' : 'Prêter ce livre'}
+  onsave={saveLoan}
+/>
+
 <Dialog bind:open={confirmDelete} title="Supprimer ce livre ?">
   {book?.title ? `« ${book.title} » sera retiré` : 'Ce livre sera retiré'} de votre bibliothèque, sur
   tous vos appareils.
@@ -361,6 +413,15 @@
   }
   .series {
     margin: 16px calc(-1 * var(--gutter)) 0;
+  }
+  .loan {
+    margin: 8px calc(-1 * var(--gutter)) 0;
+  }
+  .loan .add-series {
+    margin-left: calc(var(--gutter) + 4px);
+  }
+  .late {
+    color: var(--md-error);
   }
   .series .list-item {
     color: var(--md-on-surface-variant);
