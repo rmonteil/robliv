@@ -32,6 +32,8 @@ jobs:
           VITE_GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
           # ID client OAuth Web (public) : active la synchro Google Drive.
           VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          # Serveur de jetons (auth-worker/) : session Google durable sur le web. Optionnel.
+          VITE_AUTH_URL: ${{ vars.AUTH_URL }}
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:

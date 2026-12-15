@@ -1,0 +1,8 @@
+# Serveur de jetons Google de Robliv (version web). Voir auth-worker/README.md.
+name = "robliv-auth"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+GOOGLE_CLIENT_ID = "902845244312-fk3q2k1m928vt2k44b7vf55asu2jbocf.apps.googleusercontent.com"
+ALLOWED_ORIGINS = "https://robliv.robinmonteil.fr,http://localhost:5173"
