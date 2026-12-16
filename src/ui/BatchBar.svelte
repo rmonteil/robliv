@@ -10,9 +10,9 @@
   import Dialog from './Dialog.svelte'
   import LoanDialog from './LoanDialog.svelte'
   import { askReminderPermission } from '../lib/loanReminders.svelte'
-  import { placesOf } from '../core/locations'
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
+  import PlaceChips from './PlaceChips.svelte'
   import TopAppBar from './TopAppBar.svelte'
 
   /**
@@ -26,7 +26,6 @@
   let deleteDialog = $state(false)
   let placeDialog = $state(false)
   let placeName = $state('')
-  const places = $derived(placesOf(library.allBooks, library.places))
 
   async function clearPlace() {
     placeDialog = false
@@ -177,16 +176,9 @@
   <form id="batch-place" onsubmit={submitPlace}>
     <label class="field">
       <span>Lieu</span>
-      <input
-        bind:value={placeName}
-        list="batch-places"
-        placeholder="Ex. maison de campagne"
-        autocomplete="off"
-      />
+      <input bind:value={placeName} placeholder="Ex. maison de campagne" autocomplete="off" />
     </label>
-    <datalist id="batch-places">
-      {#each places as p (p.name)}<option value={p.name}></option>{/each}
-    </datalist>
+    <PlaceChips value={placeName} onpick={(name) => (placeName = name)} />
   </form>
   {#snippet actions()}
     <button class="text" onclick={clearPlace}>Retirer</button>
