@@ -79,17 +79,10 @@ jobs:
           name: robliv-apk
           path: robliv.apk
 
-      # Sur main, avec une clé : publie l'APK dans une release unique, toujours à jour.
-      # Lien stable : https://github.com/<repo>/releases/download/android-latest/robliv.apk
-      - name: Publier la release « android-latest »
+      # Sur main, avec une clé : une release par version (tag v0.<build>), avec ses nouveautés.
+      # Lien stable vers la dernière : https://github.com/<repo>/releases/latest/download/robliv.apk
+      - name: Publier la release
         if: github.ref == 'refs/heads/main' && env.HAS_SIGNING == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          url="https://github.com/${{ github.repository }}/releases/download/android-latest/robliv.apk"
-          echo "{\"build\": ${{ github.run_number }}, \"url\": \"$url\"}" > version.json
-          gh release delete android-latest --yes --cleanup-tag || true
-          gh release create android-latest robliv.apk version.json \
-            --title "Robliv Android (build ${{ github.run_number }})" \
-            --notes "APK généré automatiquement depuis main (${{ github.sha }})." \
-            --target ${{ github.sha }} --latest
+        run: scripts/android-release.sh ${{ github.run_number }} ${{ github.sha }}
