@@ -47,6 +47,7 @@ export const ENTRIES: (SettingEntry & { group: GroupId | 'stats' })[] = [
   },
   { group: 'proprietaires', label: 'Ajouter un propriétaire', keywords: ['personne'] },
   { group: 'proprietaires', label: 'Renommer ou supprimer un propriétaire' },
+  { group: 'lieux', label: 'Ajouter un lieu', keywords: ['où', 'emplacement', 'nouveau'] },
   { group: 'lieux', label: 'Renommer un lieu', keywords: ['où', 'emplacement', 'maison'] },
   { group: 'lieux', label: 'Retirer un lieu des livres', keywords: ['où', 'emplacement'] },
   {

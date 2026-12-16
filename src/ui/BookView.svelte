@@ -3,7 +3,7 @@
   import { deleteBook, updateBook } from '../db/books'
   import { autoAssignSeries, confirmSeries, setBookSeries } from '../db/series'
   import { takeCoverPhoto } from '../lib/coverPhoto'
-  import { locationsOf } from '../core/locations'
+  import { placesOf } from '../core/locations'
   import { isOverdue, loanDetail } from '../core/loans'
   import { askReminderPermission } from '../lib/loanReminders.svelte'
   import LoanDialog from './LoanDialog.svelte'
@@ -253,7 +253,8 @@
           onchange={text('location')}
         />
         <datalist id="book-places">
-          {#each locationsOf(library.allBooks) as p (p.name)}<option value={p.name}></option>{/each}
+          {#each placesOf(library.allBooks, library.places) as p (p.name)}<option value={p.name}
+            ></option>{/each}
         </datalist>
       </label>
       <label class="field wide">
