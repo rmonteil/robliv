@@ -3,7 +3,6 @@
   import { deleteBook, updateBook } from '../db/books'
   import { autoAssignSeries, confirmSeries, setBookSeries } from '../db/series'
   import { takeCoverPhoto } from '../lib/coverPhoto'
-  import { placesOf } from '../core/locations'
   import { isOverdue, loanDetail } from '../core/loans'
   import { askReminderPermission } from '../lib/loanReminders.svelte'
   import LoanDialog from './LoanDialog.svelte'
@@ -18,6 +17,7 @@
   import Dialog from './Dialog.svelte'
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
+  import PlaceChips from './PlaceChips.svelte'
   import { onBack } from '../lib/native.svelte'
   import TopAppBar from './TopAppBar.svelte'
   import { tick as nextFrame } from 'svelte'
@@ -41,6 +41,8 @@
   })
   /** Champ « Où » du mode Modifier, pour y aller directement depuis la fiche. */
   let placeInput = $state<HTMLInputElement>()
+  /** Texte tapé dans « Où » pas encore enregistré (null = rien de tapé depuis l'ouverture). */
+  let placeDraft = $state<string | null>(null)
   async function editPlace() {
     editing = true
     await nextFrame()
@@ -242,21 +244,27 @@
           </select>
         </label>
       {/if}
-      <label class="field wide">
-        <span>Où</span>
-        <input
-          bind:this={placeInput}
-          value={book.location ?? ''}
-          list="book-places"
-          placeholder="Ex. chez les parents"
-          autocomplete="off"
-          onchange={text('location')}
+      <div class="wide place-field">
+        <label class="field">
+          <span>Où</span>
+          <input
+            bind:this={placeInput}
+            value={book.location ?? ''}
+            placeholder="Ex. chez les parents"
+            autocomplete="off"
+            oninput={(e) => (placeDraft = e.currentTarget.value)}
+            onchange={text('location')}
+          />
+        </label>
+        <PlaceChips
+          value={placeDraft ?? book.location ?? ''}
+          onpick={(name) => {
+            placeDraft = null
+            if (placeInput) placeInput.value = name
+            save({ location: name })
+          }}
         />
-        <datalist id="book-places">
-          {#each placesOf(library.allBooks, library.places) as p (p.name)}<option value={p.name}
-            ></option>{/each}
-        </datalist>
-      </label>
+      </div>
       <label class="field wide">
         <span>Notes</span>
         <textarea rows="4" value={book.notes ?? ''} onchange={text('notes')}></textarea>
@@ -672,5 +680,8 @@
     h1 {
       font: var(--md-headline-medium);
     }
+  }
+  .place-field {
+    display: grid;
   }
 </style>
