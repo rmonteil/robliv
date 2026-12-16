@@ -1,5 +1,5 @@
 import { liveQuery } from 'dexie'
-import { ME_ID, type Book, type Owner, type Series } from '../core/types'
+import { ME_ID, type Book, type Owner, type Place, type Series } from '../core/types'
 import { db } from '../db/db'
 import { ownersFrom } from '../db/owners'
 
@@ -27,6 +27,8 @@ export const library = $state({
   books: [] as Book[],
   series: [] as Series[],
   owners: [ownersFrom([])[0]] as Owner[],
+  /** Lieux créés dans les réglages (les autres lieux viennent des livres, voir placesOf). */
+  places: [] as Place[],
   /** Réglage : propriétaires affichés à l'ouverture de l'app (« moi » seul, sauf choix contraire). */
   defaultOwners: readDefault(),
   /** Filtre en cours, commun à la Bibliothèque et aux Séries. */
@@ -59,6 +61,13 @@ liveQuery(() => db.series.toArray()).subscribe({
     library.series = all.filter((s) => !s.deleted)
   },
   error: (e) => console.error('[robliv] lecture des séries', e),
+})
+
+liveQuery(() => db.places.toArray()).subscribe({
+  next: (all) => {
+    library.places = all.filter((p) => !p.deleted)
+  },
+  error: (e) => console.error('[robliv] lecture des lieux', e),
 })
 
 liveQuery(() => db.owners.toArray()).subscribe({

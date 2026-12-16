@@ -95,13 +95,25 @@ export interface Owner {
   deleted: boolean
 }
 
+/**
+ * Lieu (« Où ») créé depuis les réglages, avant d'y ranger un livre. Les lieux déjà portés par
+ * des livres n'ont pas besoin d'enregistrement. id = nom normalisé (voir placeKey), pour que
+ * deux appareils qui créent le même lieu retombent sur le même enregistrement.
+ */
+export interface Place {
+  id: string
+  name: string
+  updatedAt: number
+  deleted: boolean
+}
+
 /** Propriétaire par défaut : l'utilisateur lui-même. Son nom est modifiable. */
 export const ME_ID = 'me'
 export const ME_DEFAULT_NAME = 'Moi'
 
 export interface OutboxEntry {
   key: string // `${table}:${id}`
-  table: 'books' | 'series' | 'owners'
+  table: 'books' | 'series' | 'owners' | 'places'
   recordId: string
   at: number
 }

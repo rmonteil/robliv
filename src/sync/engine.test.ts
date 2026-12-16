@@ -4,6 +4,7 @@ import { addBook, deleteBook, listBooks, updateBook } from '../db/books'
 import { RoblivDB } from '../db/db'
 import { setBookSeries } from '../db/series'
 import { addOwner, listOwners } from '../db/owners'
+import { addPlace, listPlaces } from '../db/places'
 import type { DriveApi, RemoteFile } from './drive'
 import { decodePayload, syncOnce } from './engine'
 
@@ -170,5 +171,15 @@ describe('synchronisation Drive', () => {
     await syncOnce(b, api)
     expect((await listOwners(b)).map((o) => o.name)).toEqual(['Moi', 'Léa'])
     expect((await listBooks(b))[0].ownerId).toBe(lea.id)
+  })
+
+  it('propage un lieu créé dans les réglages', async () => {
+    const { api } = fakeDrive()
+    const a = device()
+    const b = device()
+    await addPlace('Maison de campagne', a)
+    await syncOnce(a, api)
+    await syncOnce(b, api)
+    expect((await listPlaces(b)).map((p) => p.name)).toEqual(['Maison de campagne'])
   })
 })

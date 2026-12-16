@@ -10,7 +10,7 @@
   import Dialog from './Dialog.svelte'
   import LoanDialog from './LoanDialog.svelte'
   import { askReminderPermission } from '../lib/loanReminders.svelte'
-  import { locationsOf } from '../core/locations'
+  import { placesOf } from '../core/locations'
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
   import TopAppBar from './TopAppBar.svelte'
@@ -26,7 +26,7 @@
   let deleteDialog = $state(false)
   let placeDialog = $state(false)
   let placeName = $state('')
-  const places = $derived(locationsOf(library.allBooks))
+  const places = $derived(placesOf(library.allBooks, library.places))
 
   async function clearPlace() {
     placeDialog = false

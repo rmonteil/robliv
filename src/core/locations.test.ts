@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { locationsOf, sameLocation } from './locations'
-import type { Book } from './types'
+import { locationsOf, placesOf, sameLocation } from './locations'
+import type { Book, Place } from './types'
 
 const b = (location?: string) => ({ location }) as Book
 
@@ -14,5 +14,20 @@ describe('lieux', () => {
     ])
     expect(sameLocation('Grenier', ' grenier')).toBe(true)
     expect(sameLocation(undefined, '')).toBe(true)
+  })
+
+  it('ajoute les lieux créés dans les réglages, sans doublon ni lieu supprimé', () => {
+    const p = (name: string, deleted = false) =>
+      ({ id: name.toLowerCase(), name, updatedAt: 1, deleted }) as Place
+    expect(
+      placesOf(
+        [b('Grenier'), b('Grenier')],
+        [p('grenier'), p('Cave'), p('Bureau'), p('Garage', true)],
+      ),
+    ).toEqual([
+      { name: 'Grenier', count: 2 },
+      { name: 'Bureau', count: 0 },
+      { name: 'Cave', count: 0 },
+    ])
   })
 })
