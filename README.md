@@ -20,7 +20,7 @@ L'app Android est la même app web, emballée avec Capacitor (dossier `android/`
 
 - Node 24 requis par Capacitor (`.nvmrc`).
 - `npm run android` : build web, synchronisation et ouverture dans Android Studio.
-- La CI (workflow « Android ») produit un APK à chaque PR (artefact) et, sur `main`, publie l'APK signé dans la release `android-latest`.
+- La CI (workflow « Android ») produit un APK à chaque PR (artefact) et, sur `main`, publie une release par version (`v0.<build>`, avec ses nouveautés tirées des titres des PR) : https://github.com/rmonteil/robliv/releases. Lien direct vers le dernier APK : https://github.com/rmonteil/robliv/releases/latest/download/robliv.apk.
 
 Secrets GitHub pour l'APK signé : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Sans eux, la CI produit un APK debug.
 

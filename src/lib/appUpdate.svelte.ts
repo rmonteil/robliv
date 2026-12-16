@@ -1,17 +1,28 @@
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
-import { isNewer, isStaleBundle, parseRemoteVersion, type RemoteVersion } from '../core/appVersion'
+import {
+  changesSince,
+  isNewer,
+  isStaleBundle,
+  parseRemoteVersion,
+  type RemoteVersion,
+  type VersionChanges,
+} from '../core/appVersion'
 
 /**
  * Numéro de build compilé dans ce JavaScript par la CI Android (0 en développement et sur le
  * web). Ce n'est pas forcément celui de l'APK installé : voir `refreshStaleBundle`.
  */
 const BUNDLED_BUILD = Number(import.meta.env.VITE_ANDROID_BUILD ?? 0)
-const VERSION_URL =
-  'https://github.com/rmonteil/robliv/releases/download/android-latest/version.json'
+/** Fichier publié avec chaque release (scripts/android-release.sh) ; « latest » suit la dernière. */
+const VERSION_URL = 'https://github.com/rmonteil/robliv/releases/latest/download/version.json'
 const CHECK_EVERY = 6 * 3600 * 1000
 
-export const appUpdate = $state<{ available: RemoteVersion | null }>({ available: null })
+export const appUpdate = $state<{
+  available: RemoteVersion | null
+  /** Nouveautés depuis la version installée, la plus récente en premier. */
+  changes: VersionChanges[]
+}>({ available: null, changes: [] })
 
 let lastCheck = 0
 
@@ -65,13 +76,22 @@ async function check(): Promise<void> {
     const remote = parseRemoteVersion(await res.text())
     if (!remote || !isNewer(remote, currentBuild)) {
       appUpdate.available = null
+      appUpdate.changes = []
       return
     }
+    appUpdate.changes = changesSince(remote, currentBuild)
     appUpdate.available = remote
     await notifyOnce(remote)
   } catch (e) {
     console.warn('[robliv] vérification de mise à jour impossible', e)
   }
+}
+
+function notificationBody(): string {
+  const first = appUpdate.changes[0]?.items[0]
+  return first
+    ? `Nouveau : ${first}. Touchez pour installer la mise à jour.`
+    : 'Touchez pour ouvrir Robliv et installer la mise à jour.'
 }
 
 /** Notification système, une seule fois par version publiée. */
@@ -86,7 +106,7 @@ async function notifyOnce(remote: RemoteVersion): Promise<void> {
       {
         id: remote.build,
         title: 'Robliv : nouvelle version',
-        body: 'Touchez pour ouvrir Robliv et installer la mise à jour.',
+        body: notificationBody(),
       },
     ],
   })
