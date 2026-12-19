@@ -11,7 +11,7 @@ import { flushSync, tick } from 'svelte'
 const read = () => location.hash.replace(/^#/, '') || '/'
 
 /** Onglets principaux (barre de navigation). */
-export const TOP_LEVEL = ['/', '/series', '/reglages']
+export const TOP_LEVEL = ['/', '/series', '/stats', '/reglages']
 
 export const route = $state({ path: read() })
 

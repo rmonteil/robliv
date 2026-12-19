@@ -43,7 +43,7 @@
   )
 </script>
 
-<TopAppBar back title="Statistiques" />
+<TopAppBar title="Statistiques" />
 
 <section class="page">
   {#if library.ready && s.total === 0}

@@ -41,16 +41,12 @@
           : (routes[route.path] ?? 'library'),
   )
   /** Onglets principaux : barre de navigation visible, et bouton Scanner sur les listes. */
-  const topLevel = $derived(['library', 'series', 'settings'].includes(section))
+  const topLevel = $derived(['library', 'series', 'stats', 'settings'].includes(section))
   const DESTINATIONS: { path: string; label: string; icon: IconName; on: string[] }[] = [
     { path: '/', label: 'Bibliothèque', icon: 'library', on: ['library', 'book'] },
     { path: '/series', label: 'Séries', icon: 'series', on: ['series', 'serie'] },
-    {
-      path: '/reglages',
-      label: 'Réglages',
-      icon: 'settings',
-      on: ['settings', 'settings-page', 'stats'],
-    },
+    { path: '/stats', label: 'Statistiques', icon: 'stats', on: ['stats'] },
+    { path: '/reglages', label: 'Réglages', icon: 'settings', on: ['settings', 'settings-page'] },
   ]
 
   /**
