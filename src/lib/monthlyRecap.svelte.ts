@@ -5,7 +5,7 @@ import {
   nextRecapAt,
   recapMessage,
 } from '../core/monthlyRecap'
-import { go } from './router.svelte'
+import { tab } from './router.svelte'
 import { library, ownerOf } from './store.svelte'
 
 /**
@@ -80,7 +80,7 @@ export function startMonthlyRecap(): void {
   })
   void import('@capacitor/local-notifications').then(({ LocalNotifications }) =>
     LocalNotifications.addListener('localNotificationActionPerformed', (a) => {
-      if (a.notification.extra?.kind === 'recap') go('/stats')
+      if (a.notification.extra?.kind === 'recap') tab('/stats')
     }),
   )
 }

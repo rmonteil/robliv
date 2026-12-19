@@ -132,7 +132,7 @@ courbes `--md-ease` (standard), `--md-ease-decel` (entrée), `--md-ease-accel` (
 └ barre de gestes (transparente) ────────────────────┘
 ```
 
-- **Onglets principaux** (barre de navigation) : Bibliothèque, Séries, Réglages. Pas plus de 5.
+- **Onglets principaux** (barre de navigation) : Bibliothèque, Séries, Statistiques, Réglages. Pas plus de 5.
   Un nouvel écran principal s'ajoute à `DESTINATIONS` (`App.svelte`) et à `TOP_LEVEL` (`router.svelte.ts`).
 - **Écrans enfants** (fiche livre, fiche série, ajout, scanner) : pas de barre de navigation sur téléphone,
   barre d'application avec flèche de retour (`<TopAppBar back title="…">`).
@@ -153,7 +153,7 @@ courbes `--md-ease` (standard), `--md-ease-decel` (entrée), `--md-ease-accel` (
 Routeur : `src/lib/router.svelte.ts`. Intégration Android : `src/lib/native.svelte.ts`.
 
 - `go(path)` ouvre un écran enfant (empile, transition axe X vers la gauche).
-- `tab(path)` change d'onglet principal (remplace, fondu) ; le retour depuis Séries ou Réglages ramène à la
+- `tab(path)` change d'onglet principal (remplace, fondu) ; le retour depuis Séries, Statistiques ou Réglages ramène à la
   Bibliothèque, et le retour depuis la Bibliothèque quitte l'app (animation predictive back du système).
 - `replace(path)` remplace l'écran courant (ex. passer du scanner à la saisie manuelle).
 - `back()` / `handleBack()` : retour d'un écran ; `handleBack` ferme d'abord dialogue, menu ou feuille ouverts.

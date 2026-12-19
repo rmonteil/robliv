@@ -32,8 +32,7 @@ export const GROUPS: Group[] = [
 
 export const groupTitle = (id: string) => GROUPS.find((g) => g.id === id)?.title ?? ''
 
-export const ENTRIES: (SettingEntry & { group: GroupId | 'stats' })[] = [
-  { group: 'stats', label: 'Statistiques', keywords: ['lus', 'pages', 'auteurs', 'chiffres'] },
+export const ENTRIES: (SettingEntry & { group: GroupId })[] = [
   { group: 'apparence', label: 'Thème', keywords: ['clair', 'sombre', 'nuit', 'couleurs', 'mode'] },
   {
     group: 'apparence',

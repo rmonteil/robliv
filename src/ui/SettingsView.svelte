@@ -57,7 +57,6 @@
   )
 
   const results = $derived(searchSettings(ENTRIES, query, groupTitle))
-  const hrefOf = (group: string) => (group === 'stats' ? '#/stats' : `#/reglages/${group}`)
 </script>
 
 <TopAppBar>
@@ -79,8 +78,8 @@
         {#each results as r (r.group + r.label)}
           {@const g = GROUPS.find((x) => x.id === r.group)}
           <li>
-            <a class="list-item ripple" href={hrefOf(r.group)}>
-              <Icon name={g?.icon ?? 'stats'} />
+            <a class="list-item ripple" href="#/reglages/{r.group}">
+              <Icon name={g?.icon ?? 'settings'} />
               <span class="text">
                 <span class="headline">{r.label}</span>
                 <span class="supporting">{g ? `Réglages › ${g.title}` : 'Réglages'}</span>
@@ -97,20 +96,9 @@
       </div>
     {/if}
   {:else}
-    <!-- Ordre façon Android : réglages d'usage, puis données, Statistiques et À propos en bas. -->
+    <!-- Ordre façon Android : réglages d'usage, puis données, À propos en bas. -->
     <ul class="list groups">
       {#each GROUPS as g (g.id)}
-        {#if g.id === 'a-propos'}
-          <li>
-            <a class="list-item ripple" href="#/stats">
-              <span class="badge"><Icon name="stats" /></span>
-              <span class="text">
-                <span class="headline">Statistiques</span>
-                <span class="supporting">Lus, pages, auteurs, séries, ajouts par mois</span>
-              </span>
-            </a>
-          </li>
-        {/if}
         <li>
           <a class="list-item ripple" href="#/reglages/{g.id}">
             <span class="badge"><Icon name={g.icon} /></span>
